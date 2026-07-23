@@ -1,0 +1,55 @@
+{
+  "benchmark": "Astlingen urban drainage benchmark network",
+  "repository": "https://github.com/open-toolbox/SWMM-Astlingen",
+  "retrieval_note": "The repository requests that the model developers and supervisors be quoted and mentioned whenever the model is used or disseminated.",
+  "authors_as_stated_by_repository": [
+    "Congcong Sun",
+    "Manfred Sch\u00fctze",
+    "Morten Borup",
+    "Luca Vezzaro"
+  ],
+  "files": [
+    {
+      "filename": "Astlingen_SWMM.inp",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/Astlingen_SWMM.inp",
+      "sha256": "cb05a61feb67093573094eb29bf45172a83aee222d19fa81d38ab755fb7289c0",
+      "size_bytes": 25916
+    },
+    {
+      "filename": "1Astlingen_Erft1.txt",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/1Astlingen_Erft1.txt",
+      "sha256": "8b396a9bfa4b5f384be48af718a4f32dddedaa5e6cbc00f64d02f62a06ee8297",
+      "size_bytes": 31536000
+    },
+    {
+      "filename": "2Astlingen_Erft2.txt",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/2Astlingen_Erft2.txt",
+      "sha256": "b67862615b4158945ba942c6b9a906d5ce936550b839b7379549a09a1338f4d3",
+      "size_bytes": 31536000
+    },
+    {
+      "filename": "3Astlingen_Erft3.txt",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/3Astlingen_Erft3.txt",
+      "sha256": "d50b12efdd27dd1c6ee0703d2df2bcf7cfe07f7d7bd9d6f17fd19703923b9d0f",
+      "size_bytes": 31536000
+    },
+    {
+      "filename": "4Astlingen_Erft4.txt",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/4Astlingen_Erft4.txt",
+      "sha256": "700510061e2a675f51c2850734bb554315bbd7ec17734ad74f7883efd8bcdee0",
+      "size_bytes": 31536000
+    },
+    {
+      "filename": "Readme.txt",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/Readme.txt",
+      "sha256": "301b38a207df14e565c25096baa9d8ca5eb6f14d5ab244145f081c858349dbfc",
+      "size_bytes": 951
+    },
+    {
+      "filename": "EFD_Control.txt",
+      "url": "https://raw.githubusercontent.com/open-toolbox/SWMM-Astlingen/refs/heads/master/EFD_Control.txt",
+      "sha256": "4c74a525ee6b483ef4e604b294ef353c0bdc36f05cf19be462196354ffb23d8f",
+      "size_bytes": 1832
+    }
+  ]
+}

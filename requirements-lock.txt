@@ -1,0 +1,8 @@
+# Exact environment used for the verified Windows reproduction.
+numpy==2.5.1
+pandas==2.3.3
+matplotlib==3.11.1
+PyYAML==6.0.3
+torch==2.10.0
+pytest==9.1.1
+swmm-toolkit==0.16.2

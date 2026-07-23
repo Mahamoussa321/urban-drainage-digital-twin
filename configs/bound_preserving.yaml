@@ -1,0 +1,17 @@
+version: 1.0.0
+paths:
+  strengthening_output_dir: outputs/astlingen/multihorizon
+  base_model_data: data/processed/astlingen/full/model_data/graph_model_data.npz
+  output_dir: outputs/astlingen/bound_preserving
+models:
+  - exact_conservation_gnn
+  - unconstrained_posthoc_exact_projection
+bounds:
+  depth_floor: 0.0
+  volume_floor: 0.0
+verification:
+  mass_residual_tolerance: 0.01
+  nonnegative_tolerance: 1.0e-7
+  expected_horizons_minutes: [15, 30, 60, 120]
+  expected_robustness_horizon_minutes: 60
+  expected_robustness_seeds: [20260721, 20260722, 20260723, 20260724, 20260725]

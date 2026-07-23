@@ -1,0 +1,56 @@
+seed: 20260721
+mode: multihorizon
+
+paths:
+  base_model_data: data/processed/astlingen/full/model_data/graph_model_data.npz
+  node_metadata: data/processed/astlingen/full/hydraulics/graph_nodes.csv
+  output_dir: outputs/astlingen/multihorizon
+
+forecast:
+  history_steps: 12
+  report_interval_minutes: 5
+  horizons_minutes:
+    - 15
+    - 30
+    - 60
+    - 120
+  node_input_features:
+    - depth
+    - volume
+    - total_inflow
+    - total_outflow
+    - overflow
+
+model:
+  hidden_dim: 96
+  message_layers: 4
+  dropout: 0.08
+
+training:
+  epochs: 60
+  batch_size: 256
+  learning_rate: 0.0007
+  weight_decay: 0.00001
+  patience: 12
+  soft_mass_weight: 0.10
+  num_workers: 0
+  device: auto
+  cpu_threads: 4
+  max_windows_per_split:
+    train: 50000
+    validation: 15785
+    calibration: 10515
+    test: 10517
+
+robustness:
+  horizon_minutes: 60
+  seeds:
+    - 20260721
+    - 20260722
+    - 20260723
+    - 20260724
+    - 20260725
+
+verification:
+  target_mass_tolerance: 0.05
+  exact_mass_tolerance: 0.01

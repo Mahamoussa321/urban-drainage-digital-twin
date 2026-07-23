@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying article and this archived software release."
+title: "Mass-Conserving Graph Neural Digital Twin for Urban Drainage Forecasting"
+type: software
+authors:
+  - family-names: "Moussa"
+    given-names: "Maha"
+version: 1.0.0
+date-released: 2026-07-22
+license: MIT
+repository-code: "https://github.com/Mahamoussa321/urban-drainage-digital-twin"
+abstract: >-
+  Reproducible Python and PowerShell implementation of multi-horizon graph
+  neural forecasting for the Astlingen SWMM drainage benchmark, including
+  exact mass conservation, nonnegative-state repair, conditional conformal
+  diagnostics, and manuscript figure generation.

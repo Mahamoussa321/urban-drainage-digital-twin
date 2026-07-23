@@ -1,0 +1,60 @@
+seed: 20260721
+mode: full
+
+paths:
+  source_dir: data/raw/swmm_networks/astlingen/source
+  prepared_dir: data/interim/astlingen/full
+  simulation_dir: data/processed/astlingen/full/hydraulics
+  model_data_dir: data/processed/astlingen/full/model_data
+  output_dir: outputs/astlingen/full
+
+simulation:
+  start_date: "01/01/2000"
+  end_date: "12/31/2000"
+  report_step: "00:05:00"
+  routing_step: "0:00:30"
+  record_interval_seconds: 300
+  threads: 1
+  save_engine_output: false
+
+forecast:
+  history_steps: 12
+  node_input_features:
+    - depth
+    - volume
+    - total_inflow
+    - total_outflow
+    - overflow
+  edge_input_features:
+    - flow
+    - depth
+    - setting
+  train_fraction: 0.65
+  validation_fraction: 0.15
+  calibration_fraction: 0.10
+  purge_steps: 24
+  max_windows_per_split: 50000
+
+model:
+  hidden_dim: 96
+  message_layers: 4
+  dropout: 0.08
+
+training:
+  epochs: 80
+  batch_size: 128
+  learning_rate: 0.0007
+  weight_decay: 0.00001
+  patience: 15
+  soft_mass_weight: 0.10
+  num_workers: 0
+  device: auto
+  cpu_threads: 4
+
+verification:
+  exact_mass_tolerance: 0.01
+  require_models:
+    - persistence
+    - unconstrained_gnn
+    - soft_conservation_gnn
+    - exact_conservation_gnn

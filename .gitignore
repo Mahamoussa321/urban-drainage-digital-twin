@@ -1,0 +1,50 @@
+﻿# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+*.dist-info/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.log
+*.zip
+
+# Generated model artifacts
+checkpoints/
+models/
+predictions/
+runner_logs/
+
+# Generated outputs
+outputs/*
+
+# Preserve the final reproducibility evidence
+!outputs/FINAL_REPRODUCTION_MANIFEST.json
+!outputs/astlingen/
+outputs/astlingen/*
+!outputs/astlingen/manuscript_figures/
+!outputs/astlingen/manuscript_figures/**
+
+# Local build artifacts
+build/
+dist/
+pip-wheel-metadata/
+
+# Generated hydraulic and graph datasets
+data/interim/
+data/processed/

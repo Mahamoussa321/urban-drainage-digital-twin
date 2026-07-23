@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "release": "1.0.0",
+  "validation_date": "2026-07-22",
+  "checks": {
+    "python_compileall": "passed",
+    "unit_and_regression_tests": {
+      "status": "passed",
+      "count": 25
+    },
+    "clean_layout_test": "passed",
+    "manuscript_figure_replay_against_verified_tables": "passed",
+    "integrated_manifest_replay_against_verified_stage_outputs": "passed",
+    "zip_integrity": "pending_packaging"
+  },
+  "important_note": "The packaging environment replayed tests, figure generation, and integrated verification against the previously verified Astlingen stage outputs. The user should execute RUN_ALL_REPRODUCTION.ps1 for a fresh Windows full-year SWMM and training reproduction."
+}

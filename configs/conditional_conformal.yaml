@@ -1,0 +1,15 @@
+conditional_conformal:
+  output_dir: outputs/astlingen/conditional_conformal
+  nominal_levels:
+    - 0.90
+    - 0.95
+    - 0.99
+  methods:
+    - marginal_symmetric
+    - nodewise_symmetric
+    - nodewise_risk_asymmetric
+  risk_quantiles:
+    - 0.50
+    - 0.80
+    - 0.95
+  min_group_size: 100

@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "version": "1.0.0",
+  "primary_seed": 20260721,
+  "horizons_minutes": [
+    15,
+    30,
+    60,
+    120
+  ],
+  "n_figures": 10,
+  "n_exported_graphics": 20,
+  "formats": [
+    "png",
+    "pdf"
+  ],
+  "input_tables": {
+    "model": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\multihorizon\\publication_tables\\multi_horizon_model_comparison.csv",
+    "conditional": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\multihorizon\\publication_tables\\multi_horizon_conditional_errors.csv",
+    "seed_summary": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\multihorizon\\publication_tables\\primary_horizon_seed_summary.csv",
+    "bound_model": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\bound_preserving\\publication_tables\\bound_preserving_model_comparison.csv",
+    "bound_state": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\bound_preserving\\publication_tables\\bound_preserving_state_diagnostics.csv",
+    "conformal_seed": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\conditional_conformal\\publication_tables\\conditional_conformal_seed_summary.csv"
+  },
+  "output_dir": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\outputs\\astlingen\\manuscript_figures",
+  "generated": [
+    "Figure_02_depth_rmse_by_horizon.pdf",
+    "Figure_02_depth_rmse_by_horizon.png",
+    "Figure_03_volume_rmse_by_horizon.pdf",
+    "Figure_03_volume_rmse_by_horizon.png",
+    "Figure_04_mass_residual_by_horizon.pdf",
+    "Figure_04_mass_residual_by_horizon.png",
+    "Figure_05_rapid_rise_depth_rmse.pdf",
+    "Figure_05_rapid_rise_depth_rmse.png",
+    "Figure_06_60min_seed_robustness.pdf",
+    "Figure_06_60min_seed_robustness.png",
+    "Figure_07_bound_preserving_volume_rmse.pdf",
+    "Figure_07_bound_preserving_volume_rmse.png",
+    "Figure_08_negative_state_elimination.pdf",
+    "Figure_08_negative_state_elimination.png",
+    "Supplementary_Figure_S1_flow_rmse_by_horizon.pdf",
+    "Supplementary_Figure_S1_flow_rmse_by_horizon.png",
+    "Supplementary_Figure_S2_bound_preserving_depth_rmse.pdf",
+    "Supplementary_Figure_S2_bound_preserving_depth_rmse.png",
+    "Supplementary_Figure_S3_conformal_coverage.pdf",
+    "Supplementary_Figure_S3_conformal_coverage.png"
+  ]
+}
