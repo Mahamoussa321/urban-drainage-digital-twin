@@ -1,0 +1,34 @@
+{
+  "status": "passed",
+  "n_rows": 576,
+  "n_runs": 8,
+  "horizons_minutes": [
+    15,
+    30,
+    60,
+    120
+  ],
+  "methods": [
+    "marginal_symmetric",
+    "nodewise_risk_asymmetric",
+    "nodewise_symmetric"
+  ],
+  "recommendation": {
+    "status": "passed",
+    "n_runs": 8,
+    "methods": [
+      "marginal_symmetric",
+      "nodewise_symmetric",
+      "nodewise_risk_asymmetric"
+    ],
+    "nominal_levels": [
+      0.9,
+      0.95,
+      0.99
+    ],
+    "adaptive_95_surcharge_coverage_mean": 0.5691027126499455,
+    "adaptive_95_surcharge_coverage_min": 0.366412213740458,
+    "retain_risk_calibrated_in_title": false,
+    "recommendation": "Keep risk calibration as a secondary analysis or limitation; do not use risk-calibrated in the title."
+  }
+}

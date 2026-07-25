@@ -1,0 +1,26 @@
+PACKAGE CONTENT NOTES
+
+This consolidated package merges:
+- the verified core v1.0.0 source tree,
+- publication-upgrade scripts 17-19,
+- the cleaned one-layer GRU implementation,
+- final diagnostic-export tooling,
+- the v2.1.1 main/supplementary submission sources, and
+- the v2.2.2 no-training depth--storage consistency strengthening stage.
+
+Large generated arrays and trained model weights are not included.
+Run workflows/RUN_DEPTH_STORAGE_STRENGTHENING.ps1 against the existing project outputs
+to generate the new table, figure, and manuscript subsection.
+
+v2.2.2 portability fix
+----------------------
+The lightweight depth--storage diagnostic no longer imports PyTorch during
+package initialization. This permits the no-training audit and its tests to run
+in an existing project environment that has NumPy, pandas, matplotlib, and
+pytest but does not have torch installed. Neural-model training workflows still
+require torch as documented in requirements-lock.txt.
+
+
+v2.2.2 publication-table correction
+-----------------------------------
+The manuscript table uses absolute RMSE, MAE, 95th-percentile absolute disagreement, and out-of-range depth. Unstable node-wise percentage normalization is retained only as exploratory machine-readable output because nearly dry nodes can have scales close to zero. Figure 11 now includes the post-hoc affine pathway, and persistence omission is explained explicitly.

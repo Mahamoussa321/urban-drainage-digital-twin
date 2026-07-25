@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Raw-to-affine exact-projection correction attribution for the primary seed. Physical-unit corrections and training-standardized correction RMSEs are reported; source-prediction RMSE is shown before and after projection.}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rrrrrrrrr}
+\toprule
+Horizon & Storage corr. & Flow corr. & Source corr. & Storage std. & Flow std. & Source std. & Source RMSE raw & Source RMSE exact \\
+(min) & (m$^3$) & (m$^3$ s$^{-1}$) & (m$^3$ s$^{-1}$) & (SD) & (SD) & (SD) & (m$^3$ s$^{-1}$) & (m$^3$ s$^{-1}$) \\
+\midrule
+15 & 4.31 & 0.000436 & 0.000149 & 0.0258 & 0.00919 & 0.0044 & 0.00888 & 0.00886 \\
+30 & 5.04 & 0.000887 & 0.000329 & 0.0301 & 0.0187 & 0.00968 & 0.00963 & 0.0096 \\
+60 & 4.64 & 0.00153 & 0.00056 & 0.0277 & 0.0323 & 0.0165 & 0.0108 & 0.0108 \\
+120 & 3.02 & 0.00143 & 0.00067 & 0.0181 & 0.0301 & 0.0198 & 0.0105 & 0.0105 \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:affine_corrections}
+\end{table}

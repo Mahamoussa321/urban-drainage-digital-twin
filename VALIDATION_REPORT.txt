@@ -1,0 +1,19 @@
+VALIDATION REPORT
+
+Package: Urban_Drainage_Reproducibility_Package_v2.2.2
+Validation date: 2026-07-25
+
+Static Python compilation: PASSED
+Automated test suite: PASSED — 31 tests
+Real locked-test depth-storage diagnostic: PASSED — 28 rows
+Main LaTeX compilation with real diagnostic: PASSED — 36 pages
+Supplementary LaTeX compilation with real diagnostic: PASSED — 19 pages
+Rendered-page layout preflight of the corrected subsection, table, and figure: PASSED
+Undefined citations/references: NONE
+
+Final v2.2.2 correction:
+- unstable node-wise percentage values were removed from the publication table;
+- 95th-percentile absolute disagreement is reported instead;
+- persistence omission is explained;
+- the post-hoc affine pathway is included in Figure 11;
+- no SWMM rerun or neural-model retraining was performed for this correction.

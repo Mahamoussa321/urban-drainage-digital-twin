@@ -1,0 +1,65 @@
+URBAN DRAINAGE PUBLICATION UPGRADE v1.0.0
+
+1. Close any Python process currently using the project.
+2. Extract this ZIP directly into:
+
+   D:\Maha\Urban_Drainage
+
+   Choose "Replace files" only if Windows asks about a file from this upgrade.
+   The package adds new files; it does not replace the existing study scripts.
+
+3. Open PowerShell and run the FAST saved-result analysis first:
+
+   Set-Location "D:\Maha\Urban_Drainage"
+   .\RUN_PUBLICATION_UPGRADE.ps1 -Mode diagnostics
+
+   This does not train models and does not rerun SWMM.
+
+4. After diagnostics pass, run the one-seed baseline pilot:
+
+   .\RUN_PUBLICATION_UPGRADE.ps1 -Mode quick
+
+5. Send ChatGPT the complete PowerShell output. Do not start the five-seed run
+   until the quick run is reviewed.
+
+6. After approval, run all five seeds:
+
+   .\RUN_PUBLICATION_UPGRADE.ps1 -Mode full
+
+7. To deliberately replace prior upgrade outputs, add -Force:
+
+   .\RUN_PUBLICATION_UPGRADE.ps1 -Mode quick -Force
+
+Main outputs:
+
+   outputs\astlingen\publication_upgrade\publication_figures
+   outputs\astlingen\publication_upgrade\publication_tables
+   outputs\astlingen\publication_upgrade\baselines\publication_tables
+   outputs\astlingen\publication_upgrade\metrics\publication_upgrade_verification.json
+
+The diagnostics phase adds:
+- accuracy-conservation Pareto figure;
+- event peak-depth scatterplot;
+- projection-correction attribution figure;
+- conditional-coverage heatmap;
+- depth-storage consistency diagnostic;
+- dependence-sensitive thinned conformal analysis;
+- high-severity event hydrograph with a 95% interval.
+
+The baseline phase adds:
+- topology-free temporal GRU;
+- recurrent GCN-GRU;
+- post-hoc exact projection variants for both baselines;
+- event, surcharge, runtime, and conditional-error tables.
+
+V2.2.0 NO-TRAINING DEPTH-STORAGE STRENGTHENING
+
+From the extracted v2.2.2 package folder:
+
+   powershell.exe -NoProfile -ExecutionPolicy Bypass `
+       -File ".\workflows\RUN_DEPTH_STORAGE_STRENGTHENING.ps1" `
+       -ProjectRoot "D:\Maha\Urban_Drainage"
+
+This reads the existing processed graph dataset and frozen saved predictions.
+It does not rerun SWMM and does not train a model. Add -Compile when latexmk
+is available.

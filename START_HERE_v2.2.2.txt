@@ -1,0 +1,40 @@
+URBAN DRAINAGE v2.2.2 — START HERE
+
+Purpose
+-------
+Add the reviewer-focused depth--storage consistency audit without rerunning
+SWMM or retraining any neural model.
+
+Required existing project
+-------------------------
+D:\Maha\Urban_Drainage
+
+Run in PowerShell from this extracted package folder
+----------------------------------------------------
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+    -File ".\workflows\RUN_DEPTH_STORAGE_STRENGTHENING.ps1" `
+    -ProjectRoot "D:\Maha\Urban_Drainage"
+
+Add -Compile when latexmk is installed. Otherwise, after the command passes,
+upload the manuscript folder to Overleaf and compile main.tex and
+supplementary.tex.
+
+Expected success message
+------------------------
+DEPTH-STORAGE STRENGTHENING COMPLETED SUCCESSFULLY
+
+New results
+-----------
+D:\Maha\Urban_Drainage\outputs\astlingen\depth_storage_consistency
+
+New manuscript files
+--------------------
+manuscript\revision_data\depth_storage_consistency.csv
+manuscript\revision_data\depth_storage_consistency_main.tex
+manuscript\revision_data\depth_storage_consistency_supplement.tex
+manuscript\figures\Figure_11_depth_storage_consistency.png
+manuscript\figures\Figure_11_depth_storage_consistency.pdf
+
+Important
+---------
+The paper\ folder contains the final compiled v2.2.2 manuscript and supplementary PDFs. The source manuscript folder contains the same real locked-test diagnostic results.

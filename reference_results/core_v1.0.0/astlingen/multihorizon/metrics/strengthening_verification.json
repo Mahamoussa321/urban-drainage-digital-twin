@@ -1,0 +1,97 @@
+{
+  "status": "passed",
+  "config": "D:\\Maha\\Urban_Drainage_Digital_Twin_CLEAN_v1_0_0\\configs\\multihorizon_study.yaml",
+  "n_experiments": 8,
+  "horizons_minutes": [
+    15,
+    30,
+    60,
+    120
+  ],
+  "robustness_horizon_minutes": 60,
+  "robustness_seeds": [
+    20260721,
+    20260722,
+    20260723,
+    20260724,
+    20260725
+  ],
+  "exact_mass_tolerance": 0.01,
+  "experiments": [
+    {
+      "horizon_minutes": 15,
+      "seed": 20260721,
+      "exact_mass_residual_max_abs": 0.000126838684082,
+      "posthoc_mass_residual_max_abs": 0.0001678466796875,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 30,
+      "seed": 20260721,
+      "exact_mass_residual_max_abs": 0.000274658203125,
+      "posthoc_mass_residual_max_abs": 0.00018310546875,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 60,
+      "seed": 20260721,
+      "exact_mass_residual_max_abs": 0.0002679824829101,
+      "posthoc_mass_residual_max_abs": 0.0002059936523437,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 60,
+      "seed": 20260722,
+      "exact_mass_residual_max_abs": 0.0002098083496093,
+      "posthoc_mass_residual_max_abs": 0.0003013610839843,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 60,
+      "seed": 20260723,
+      "exact_mass_residual_max_abs": 0.0002193450927734,
+      "posthoc_mass_residual_max_abs": 0.000244140625,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 60,
+      "seed": 20260724,
+      "exact_mass_residual_max_abs": 0.000244140625,
+      "posthoc_mass_residual_max_abs": 0.000213623046875,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 60,
+      "seed": 20260725,
+      "exact_mass_residual_max_abs": 0.0002870559692382,
+      "posthoc_mass_residual_max_abs": 0.0003213882446289,
+      "n_test_windows": 10517
+    },
+    {
+      "horizon_minutes": 120,
+      "seed": 20260721,
+      "exact_mass_residual_max_abs": 0.0003662109375,
+      "posthoc_mass_residual_max_abs": 0.0002800226211547,
+      "n_test_windows": 10517
+    }
+  ],
+  "publication_tables": [
+    "multi_horizon_model_comparison.csv",
+    "multi_horizon_conditional_errors.csv",
+    "multi_horizon_surcharge_detection.csv",
+    "multi_horizon_event_peaks.csv",
+    "multi_horizon_conditional_conformal.csv",
+    "multi_horizon_runtime.csv",
+    "primary_horizon_seed_runs.csv",
+    "primary_horizon_seed_summary.csv"
+  ],
+  "publication_figures": [
+    "depth_rmse_by_horizon.png",
+    "volume_rmse_by_horizon.png",
+    "flow_rmse_by_horizon.png",
+    "mass_residual_by_horizon.png",
+    "rapid_rise_depth_rmse_by_horizon.png",
+    "surcharge_f1_by_horizon.png",
+    "primary_horizon_seed_robustness.png"
+  ]
+}

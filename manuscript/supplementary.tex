@@ -1,0 +1,489 @@
+% !TeX program = pdflatex
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable, array,calc, multirow}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\newcommand{\real}[1]{#1}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\DeclareMathOperator{\MSE}{MSE}
+\DeclareMathOperator{\RMSE}{RMSE}
+\DeclareMathOperator{\MAE}{MAE}
+\AtBeginEnvironment{longtable}{\small}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{8pt}
+\captionsetup{font=small,labelfont=bf}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,citecolor=green!35!black,urlcolor=blue!55!black}
+\journal{Results in Engineering}
+
+
+\begin{document}
+\begin{frontmatter}
+\title{Supplementary Information: Mass-Conserving Graph Neural Forecasting for Multi-Horizon Urban-Drainage Digital Twins}
+\author[usu]{Maha Moussa\corref{cor1}}
+\ead{maha.moussa@usu.edu}
+\author[usu]{Yan Sun}
+\cortext[cor1]{Corresponding author.}
+\affiliation[usu]{organization={Department of Mathematics and Statistics, Utah State University},addressline={3900 Old Main Hill},city={Logan},postcode={84322-3900},state={Utah},country={USA}}
+\end{frontmatter}
+\setcounter{section}{0}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\section{Analytical properties of the exact projection}
+\setcounter{equation}{37}
+
+\subsection{Exact feasibility}
+
+Substitution of Eq.~(22) into $Az^\star$ gives Eq.~(23). The numerical implementation uses double precision for the
+solve; the remaining residual is therefore dominated by floating-point
+arithmetic and data conversion rather than model error.
+
+\subsection{Unique minimum
+correction}
+
+Because $W$ is positive definite, the objective in Eq.~(21) is strictly
+convex. The feasible set $\{z:Az=b\}$ is affine and nonempty because $A$ contains $I_n$. The Karush-Kuhn-Tucker solution is consequently the
+unique global optimum and the $W$-orthogonal projection of $\widetilde z$ onto the
+feasible set.
+
+\subsection{Weighted
+non-expansiveness}
+
+For fixed $A$, $b$, and $W$, $\Pi_W$ is an orthogonal projection under the inner product $\langle x,y\rangle_W=x^\top Wy$. Therefore, for any two raw forecasts $\widetilde z_1$ and $\widetilde z_2$, $\lVert\Pi_W(\widetilde z_1)-\Pi_W(\widetilde z_2)\rVert_W\le\lVert\widetilde z_1-\widetilde z_2\rVert_W$. The projection cannot amplify
+perturbations in the metric used to define the correction.
+
+\begin{equation}
+\left\lVert\Pi_W(\widetilde z_1)-\Pi_W(\widetilde z_2)\right\rVert_W\le\left\lVert\widetilde z_1-\widetilde z_2\right\rVert_W.
+\end{equation}
+
+\subsection{Bound-preserving repair as a minimum-change
+solve}
+
+After clipping storage, the residual $r$ in Eq.~(25) specifies the exact net-inflow correction required at each node. The Lagrangian of Eq.~(26) has stationary conditions $\delta q=\sigma_q^2B^\top\lambda$ and $\delta s=\sigma_s^2\lambda$. Substitution into $B\delta q+\delta s=r$ produces Eq.~(27). The matrix $\sigma_q^2BB^\top+\sigma_s^2I_n$ is positive definite for $\sigma_s^2>0$, so the repair is unique.
+
+\section{Reproducibility checklist}
+
+\begin{itemize}
+\item
+  Full-year hydraulic simulation and provenance recorded.
+\item
+  Fixed five-minute reporting interval and 30-second routing step.
+\item
+  Chronological split with two-hour purge gaps.
+\item
+  Training-only normalization.
+\item
+  Locked test set of 10,517 windows.
+\item
+  Four direct horizons and five seeds at 60 minutes.
+\item
+  Identical GNN capacity across learned model variants.
+\item
+  Exact residual tolerance set to 0.01 and verified automatically.
+\item
+  Bound-preserving outputs verified for zero negative depth and storage.
+\item
+  Conformal groups assigned using forecast-time information only.
+\item
+  Tables and figures regenerated from verified CSV files without
+  retraining.
+\item
+  Public v1.0.0 code passed 25 tests; six publication-upgrade tests also passed.
+\end{itemize}
+
+
+\section{Extended evidence and traceability}
+
+This appendix records the complete auxiliary evidence supporting the
+main manuscript: model definitions, data-leakage controls, full metric
+tables, additional figures, conformal diagnostics, and analytical
+details. It is intentionally explicit so that each reported claim can be
+traced to a configuration or machine-readable result table.
+
+\subsection{Full input and target
+definitions}
+
+The node history tensor contains depth, volume, total inflow, total
+outflow, and overflow for 12 consecutive five-minute observations. The
+edge history tensor contains flow, depth, and setting. The direct target
+at horizon h contains endpoint node depth and storage and
+interval-averaged link flow and net external source. Static features are
+listed in Table~\ref{tab:graph-features}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Extended evidence: Graph features.}\label{tab:graph-features}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Feature group}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Variables}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Node continuous & Invert elevation; full depth; surcharge depth; ponded
+area; x coordinate; y coordinate \\
+Node categorical & Node type one-hot indicators \\
+Edge continuous & Direction; inlet offset; outlet offset; flow limit \\
+Edge categorical & Link type one-hot indicators \\
+Node dynamic & Depth; volume; total inflow; total outflow; overflow \\
+Edge dynamic & Flow; hydraulic depth; setting \\
+\end{longtable}
+
+\subsection{Model and optimization
+configuration}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Extended evidence: Final training and verification configuration.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Parameter}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Value}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Hidden dimension & 96 \\
+Message-passing layers & 4 \\
+Dropout & 0.08 \\
+Trainable parameters & 457,828 \\
+Maximum epochs & 60 \\
+Batch size & 256 \\
+Learning rate & 0.0007 \\
+Weight decay & 0.00001 \\
+Early-stopping patience & 12 \\
+Soft mass weight & 0.10 \\
+Device & CPU \\
+Workers & 0 \\
+History & 12 observations / 60 min \\
+Horizons & 15, 30, 60, 120 min \\
+Exact tolerance & 0.01 \\
+\end{longtable}
+
+\subsection{Complete primary-seed horizon-by-model table}
+The table below preserves the complete locked-test comparison used to construct the main horizon figures. Flow and source are interval means over the direct forecast interval; scientific notation is used for the maximum integrated continuity residual.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1800}}@{}}
+\caption{Primary-seed locked-test comparison.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Horizon\\
+(min)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Model}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Depth RMSE\\
+(m)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Storage RMSE\\
+($\mathrm{m^3}$)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Flow RMSE\\
+($\mathrm{m^3\,s^{-1}}$)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Max $|r|$\\
+($\mathrm{m^3}$)}\strut
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & Persistence & 0.03473 & 5.847 & 0.01013 & 9.478e+02 \\
+15 & Unconstrained GNN & 0.02344 & 3.805 & 0.00889 & 1.128e+03 \\
+15 & Soft-conservation GNN & 0.02555 & 4.652 & 0.00899 & 4.132e+02 \\
+15 & Exact-conservation GNN & 0.02860 & 3.169 & 0.00841 & 1.268e-04 \\
+15 & Post-hoc exact projection & 0.02344 & 3.520 & 0.00885 &
+1.678e-04 \\
+30 & Persistence & 0.05934 & 10.958 & 0.01345 & 1.896e+03 \\
+30 & Unconstrained GNN & 0.03864 & 7.233 & 0.01103 & 7.862e+02 \\
+30 & Soft-conservation GNN & 0.03876 & 6.831 & 0.01145 & 1.630e+03 \\
+30 & Exact-conservation GNN & 0.04141 & 7.221 & 0.01147 & 2.747e-04 \\
+30 & Post-hoc exact projection & 0.03864 & 6.748 & 0.01098 &
+1.831e-04 \\
+60 & Persistence & 0.09908 & 19.409 & 0.01744 & 3.791e+03 \\
+60 & Unconstrained GNN & 0.06989 & 13.408 & 0.01307 & 1.733e+03 \\
+60 & Soft-conservation GNN & 0.06841 & 12.681 & 0.01295 & 1.023e+03 \\
+60 & Exact-conservation GNN & 0.06877 & 13.146 & 0.01295 & 2.680e-04 \\
+60 & Post-hoc exact projection & 0.06989 & 13.312 & 0.01293 &
+2.060e-04 \\
+120 & Persistence & 0.15956 & 32.537 & 0.02005 & 7.583e+03 \\
+120 & Unconstrained GNN & 0.12281 & 24.745 & 0.01336 & 1.359e+03 \\
+120 & Soft-conservation GNN & 0.12481 & 24.937 & 0.01351 & 1.138e+03 \\
+120 & Exact-conservation GNN & 0.12495 & 25.416 & 0.01322 & 3.662e-04 \\
+120 & Post-hoc exact projection & 0.12281 & 24.595 & 0.01326 &
+2.800e-04 \\
+\end{longtable}
+
+\emph{Flow and source are interval means over the direct forecast
+interval. Scientific notation is used for the maximum integrated
+continuity residual.}
+
+\subsection{Machine-readable multi-horizon results}
+
+The concise primary-seed comparison is reported in the main Results section. The complete locked-test table, including RMSE and MAE for depth, storage, flow, source, continuity residuals, peak metrics, and test-window counts, is provided in the public repository as \path{outputs/astlingen/multihorizon/publication_tables/multi_horizon_model_comparison.csv}. This machine-readable record preserves every reported value without typographic compression.
+
+\subsection{Additional predictive
+figures}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Appendix_Figure_01_flow_rmse_by_horizon.png}
+\caption{Link-flow RMSE ($\mathrm{m^3\,s^{-1}}$) across direct forecast horizons. Learned models increasingly outperform persistence as the horizon increases.}
+\label{fig:appendix_flow}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Appendix_Figure_02_bound_preserving_depth_rmse.png}
+\caption{Depth RMSE (m) before and after the bound-preserving repair. Differences are intentionally small because the repair changes only negative state values and the associated balance variables.}
+\label{fig:appendix_bound_depth}
+\end{figure}
+
+\subsection{Event-peak diagnostic}
+
+Figure~\ref{fig:appendix_event_peak} compares observed and predicted storm-event peak depth at the 60-minute horizon. Peak-only behavior is interpreted cautiously because several events reach the modeled full-depth ceiling; distributed event RMSE and timing errors remain the more informative operational diagnostics.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/Appendix_Figure_04_event_peak_scatter.png}
+\caption{Observed versus predicted event peak depth at the 60-minute horizon for persistence, the unconstrained GNN, and the exact-conservation GNN. The dashed line is the identity relation.}
+\label{fig:appendix_event_peak}
+\end{figure}
+
+\subsection{Conditional and five-seed result records}
+
+Rapid-rise depth errors are summarized in Section~4.4 and main-text Figure~6. Complete conditional-error rows for all variables, horizons, models, and diagnostic regimes are available as \texttt{multi\_horizon\_conditional\_errors.csv}. Five-seed run-level and summary records for the original GNN variants and the independent recurrent baselines are provided as \path{primary_horizon_seed_runs.csv}, \path{combined_60min_seed_runs.csv}, and \path{combined_60min_model_summary.csv}. These files include means, sample standard deviations, confidence-interval half-widths, and continuity diagnostics used in main-text Table~2.
+
+\subsection{Bound-preserving repair details}
+
+The repair first clips node depth and storage at zero. It then distributes the exact continuity correction between edge flow and node source using the training-scale weights $\sigma_q^2$ and $\sigma_s^2$. The source term ensures that $\sigma_q^2BB^\top+\sigma_s^2I_n$ is positive definite even when the graph Laplacian $BB^\top$ is singular.
+\begin{align}
+r &= \frac{V^+-V_a}{\Delta T}-(Bq^\star+s^\star),\\
+\lambda &= (\sigma_q^2BB^\top+\sigma_s^2I_n)^{-1}r,\\
+q^+ &= q^\star+\sigma_q^2B^\top\lambda,\qquad s^+=s^\star+\sigma_s^2\lambda.
+\end{align}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\caption{Extended evidence: Primary-seed state-admissibility diagnostics.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{H}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Base model}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neg depth before}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neg storage before}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neg depth after}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Neg storage after}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Max residual after ($\mathrm{m^3}$)}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & Trained exact & 0.016\% & 21.51\% & 0 & 0 & 9.035e-05 \\
+15 & Post-hoc exact & 0.135\% & 31.90\% & 0 & 0 & 9.856e-05 \\
+30 & Trained exact & 1.119\% & 37.35\% & 0 & 0 & 1.509e-04 \\
+30 & Post-hoc exact & 0.024\% & 10.67\% & 0 & 0 & 1.083e-04 \\
+60 & Trained exact & 0.089\% & 14.19\% & 0 & 0 & 1.955e-04 \\
+60 & Post-hoc exact & 0.062\% & 60.62\% & 0 & 0 & 1.864e-04 \\
+120 & Trained exact & 0.056\% & 25.29\% & 0 & 0 & 3.014e-04 \\
+120 & Post-hoc exact & 1.467\% & 67.34\% & 0 & 0 & 2.001e-04 \\
+\end{longtable}
+
+\subsection{Conformal calibration records}
+
+Figure~\ref{fig:appendix_conformal} summarizes observed coverage of the nominal 95\% node-wise risk-adaptive intervals. Overall coverage remains near nominal, while truth-defined rapid-rise, surcharge, and overflow regimes show substantial undercoverage. The complete 576-row comparison across three methods, three nominal levels, four horizons, diagnostic regimes, and five 60-minute seeds is available in \path{conditional_conformal_method_comparison.csv}; calibration thresholds and group counts are retained in \path{conditional_conformal_calibration_details.csv}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/Appendix_Figure_03_conformal_coverage_heatmap.png}
+\caption{Observed coverage of nominal 95\% node-wise risk-adaptive intervals. Overall coverage remains near nominal, whereas truth-defined rapid-rise, surcharge, and overflow regimes show substantial undercoverage.}
+\label{fig:appendix_conformal}
+\end{figure}
+
+\subsection{Runtime details}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{0.235\textwidth} r r r r r@{}}
+\caption{Extended evidence: measured CPU runtimes.}\\
+\toprule
+\textbf{H} & \textbf{Model} & \shortstack{\textbf{Inference}\\\textbf{(s)}} & \shortstack{\textbf{Windows}\\\textbf{/s}} & \shortstack{\textbf{Training}\\\textbf{(s)}} & \shortstack{\textbf{Projection}\\\textbf{(s)}} & \shortstack{\textbf{Projection}\\\textbf{windows/s}} \\
+\midrule
+\endfirsthead
+\caption[]{Extended evidence: measured CPU runtimes (continued).}\\
+\toprule
+\textbf{H} & \textbf{Model} & \shortstack{\textbf{Inference}\\\textbf{(s)}} & \shortstack{\textbf{Windows}\\\textbf{/s}} & \shortstack{\textbf{Training}\\\textbf{(s)}} & \shortstack{\textbf{Projection}\\\textbf{(s)}} & \shortstack{\textbf{Projection}\\\textbf{windows/s}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+15 & Persistence & 1.1297 & 9309.6 & & & \\
+15 & Unconstrained GNN & 3.3982 & 3094.9 & 3712.1 & & \\
+15 & Soft-conservation GNN & 3.1853 & 3301.7 & 2389.9 & & \\
+15 & Exact-conservation GNN & 3.4203 & 3074.9 & 2950.5 & & \\
+15 & Post-hoc exact projection & & & & 0.5641 & 18644.8 \\
+30 & Persistence & 1.1163 & 9421.6 & & & \\
+30 & Unconstrained GNN & 3.0155 & 3487.6 & 2094.6 & & \\
+30 & Soft-conservation GNN & 3.0087 & 3495.5 & 2889.2 & & \\
+30 & Exact-conservation GNN & 3.2701 & 3216.1 & 2292.1 & & \\
+30 & Post-hoc exact projection & & & & 0.3886 & 27062.1 \\
+60 & Persistence & 1.1566 & 9092.9 & & & \\
+60 & Unconstrained GNN & 3.0893 & 3404.3 & 1289.4 & & \\
+60 & Soft-conservation GNN & 3.1470 & 3341.9 & 2436.5 & & \\
+60 & Exact-conservation GNN & 3.1833 & 3303.8 & 1624.3 & & \\
+60 & Post-hoc exact projection & & & & 0.3719 & 28281.9 \\
+120 & Persistence & 1.1720 & 8973.5 & & & \\
+120 & Unconstrained GNN & 3.0050 & 3499.8 & 1345.4 & & \\
+120 & Soft-conservation GNN & 2.9733 & 3537.1 & 1238.2 & & \\
+120 & Exact-conservation GNN & 3.2626 & 3223.5 & 1309.7 & & \\
+120 & Post-hoc exact projection & & & & 0.3355 & 31348.6 \\
+\end{longtable}
+\endgroup
+
+\subsection{Claim boundaries}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Permitted wording}
+
+``Mass-conserving forecasts with nonnegative depth and storage
+predictions''; ``near-nominal marginal coverage''; ``CPU projection
+throughput measured on the locked test set.''
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 0\tabcolsep) * \real{1.0000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Wording to avoid}
+
+``Fully physics-feasible''; ``risk-calibrated''; ``real-time control'';
+``cross-network generalization''; or ``field-validated,'' because those
+claims are not supported by the completed experiments.
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\end{longtable}
+
+\subsection{Software verification
+record}
+
+\begin{itemize}
+\item
+  Final verification analyses passed for all eight horizon/seed
+  runs.
+\item
+  Conditional conformal analysis produced 576 comparison rows across
+  three methods and three nominal levels.
+\item
+  Bound-preserving verification passed for 16 model-experiment
+  combinations.
+\item
+  Worst repaired integrated residual: 3.01361$\times$10$^{-4}$.
+\item
+  Minimum repaired depth and storage: 0.
+\item
+  Negative depth and storage counts after repair: 0.
+\item
+  The public v1.0.0 source tree passed 25 unit and regression tests; six additional publication-upgrade tests passed for the recurrent baselines and saved-prediction diagnostics.
+\item
+  Five seeds completed for Temporal GRU, GCN-GRU, and both post-hoc exact-projection variants.
+\item
+  The revised figure package contains matched 600-dpi PNG and vector PDF assets generated from verified result tables.
+\end{itemize}
+
+
+\section{Dependence-sensitive conformal and affine-correction outputs}
+\IfFileExists{revision_data/thinned_conformal_summary.tex}{\input{revision_data/thinned_conformal_summary.tex}}{The finalization script generates a compact phase-offset thinning table from \path{outputs/astlingen/publication_upgrade/publication_tables/thinned_conformal_sensitivity.csv}.}
+
+\IfFileExists{revision_data/affine_projection_summary.tex}{\input{revision_data/affine_projection_summary.tex}}{The finalization script computes raw-to-affine storage, flow, and source corrections from frozen saved prediction arrays and exports physical-unit and training-standardized summaries, together with source RMSE before and after projection.}
+
+\IfFileExists{figures/Supplementary_Figure_affine_correction_attribution.png}{
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.88\textwidth]{figures/Supplementary_Figure_affine_correction_attribution.png}
+\caption{Raw-to-affine exact-projection correction magnitudes for storage, link flow, and reconstructed external source. Values are reported on a logarithmic scale and should be interpreted within variable because units differ.}
+\end{figure}}{}
+
+
+\clearpage
+\IfFileExists{revision_data/depth_storage_consistency_supplement.tex}{\input{revision_data/depth_storage_consistency_supplement.tex}}{The no-training strengthening script generates the complete empirical depth--storage consistency table and figure from the frozen primary-seed predictions.}
+\clearpage
+
+\begin{thebibliography}{22}
+\bibitem{rossman2022} Rossman, L.A., Simon, M., \emph{Storm Water Management Model User's Manual Version 5.2}, EPA/600/R-22/030, U.S. Environmental Protection Agency, 2022.
+\bibitem{sun2021} Sun, C., Svensen, J.L., Schütze, M., Cembrano, G., Borup, M., Puig, V., Vezzaro, L., A SWMM model for the Astlingen benchmark network, IWA Digital World Water Congress, 2021.
+\bibitem{garcia2015} García, L., Barreiro-Gomez, J., Escobar, E., Téllez, D., Quijano, N., Ocampo-Martinez, C., Modeling and real-time control of urban drainage systems: A review, \emph{Advances in Water Resources} 85 (2015) 120--132. doi:10.1016/j.advwatres.2015.08.007.
+\bibitem{kwon2021} Kwon, H.-H., Kim, S., Deep-learning-based urban flood prediction: A review, \emph{Water} 13 (2021) 3545.
+\bibitem{fu2022} Fu, G., Jin, Y., Sun, S., Yuan, Z., Butler, D., The role of deep learning in urban water management: A critical review, \emph{Water Research} 223 (2022) 118973. doi:10.1016/j.watres.2022.118973.
+\bibitem{palmitessa2022} Palmitessa, R., Grum, M., Engsig-Karup, A.P., Löwe, R., Accelerating hydrodynamic simulations of urban drainage systems with physics-guided machine learning, \emph{Water Research} 223 (2022) 118972. doi:10.1016/j.watres.2022.118972.
+\bibitem{zhang2024} Zhang, Z., Tian, W., Lu, C., Liao, Z., Yuan, Z., Graph neural network-based surrogate modelling for real-time hydraulic prediction of urban drainage networks, \emph{Water Research} 263 (2024) 122142. doi:10.1016/j.watres.2024.122142.
+\bibitem{li2024} Li, M., Shi, X., Lu, Z., Kapelan, Z., Predicting the urban stormwater drainage system state using the Graph-WaveNet, \emph{Sustainable Cities and Society} 115 (2024) 105877. doi:10.1016/j.scs.2024.105877.
+\bibitem{he2025} He, L., Nan, J., Ye, X., Chen, L., Ji, S., Chen, Z., Xiao, Q., A graph neural network using physical attributes to improve system-wide nodal water-level prediction in sparsely monitored urban drainage systems, \emph{Journal of Hydrology} 663B (2025) 134306. doi:10.1016/j.jhydrol.2025.134306.
+\bibitem{qian2026} Qian, Y., Dong, X., HR-PIGNN: A high-resolution prediction method for urban drainage networks combining graph neural networks and discrete-form physics-informed neural networks, \emph{Innsbruck Open Proceedings} 1 (2025). doi:10.71573/4p6bcf78.
+\bibitem{yin2026} Yin, B., Li, R., Pan, B., Ni, G., Exploring a process-aware spatiotemporal graph-based surrogate for integrated urban drainage simulation, \emph{Journal of Hydrology} 672 (2026) 135350. doi:10.1016/j.jhydrol.2026.135350.
+\bibitem{gilmer2017} Gilmer, J., Schoenholz, S.S., Riley, P.F., Vinyals, O., Dahl, G.E., Neural message passing for quantum chemistry, \emph{Proceedings of ICML} 70 (2017) 1263--1272.
+\bibitem{cho2014} Cho, K., van Merri\"enboer, B., G\"ul\c{c}ehre, C., Bahdanau, D., Bougares, F., Schwenk, H., Bengio, Y., Learning phrase representations using RNN encoder--decoder for statistical machine translation, \emph{Proceedings of EMNLP} (2014) 1724--1734. doi:10.3115/v1/D14-1179.
+\bibitem{kipf2017} Kipf, T.N., Welling, M., Semi-supervised classification with graph convolutional networks, International Conference on Learning Representations, 2017.
+\bibitem{battaglia2018} Battaglia, P.W., Hamrick, J.B., Bapst, V., et al., Relational inductive biases, deep learning, and graph networks, arXiv:1806.01261, 2018.
+\bibitem{raissi2019} Raissi, M., Perdikaris, P., Karniadakis, G.E., Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations, \emph{Journal of Computational Physics} 378 (2019) 686--707. doi:10.1016/j.jcp.2018.10.045.
+\bibitem{amos2017} Amos, B., Kolter, J.Z., OptNet: Differentiable optimization as a layer in neural networks, \emph{Proceedings of ICML} 70 (2017) 136--145.
+\bibitem{vovk2005} Vovk, V., Gammerman, A., Shafer, G., \emph{Algorithmic Learning in a Random World}, Springer, 2005. doi:10.1007/b106715.
+\bibitem{lei2018} Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R.J., Wasserman, L., Distribution-free predictive inference for regression, \emph{Journal of the American Statistical Association} 113 (2018) 1094--1111. doi:10.1080/01621459.2017.1307116.
+\bibitem{angelopoulos2023} Angelopoulos, A.N., Bates, S., Conformal prediction: A gentle introduction, \emph{Foundations and Trends in Machine Learning} 16 (2023) 494--591. doi:10.1561/2200000101.
+\bibitem{karpatne2017} Karpatne, A., Atluri, G., Faghmous, J.H., et al., Theory-guided data science: A new paradigm for scientific discovery from data, \emph{IEEE Transactions on Knowledge and Data Engineering} 29 (2017) 2318--2331.
+\bibitem{willard2022} Willard, J., Jia, X., Xu, S., Steinbach, M., Kumar, V., Integrating physics-based modeling with machine learning: A survey, \emph{ACM Computing Surveys} 55 (2022) 1--34.
+\end{thebibliography}
+\end{document}

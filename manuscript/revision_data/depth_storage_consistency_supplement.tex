@@ -1,0 +1,50 @@
+\section{Depth--storage consistency audit}
+The diagnostic uses only training states to estimate each node's empirical depth--storage relation. Quantile-bin medians are monotonized before piecewise-linear interpolation. Metrics therefore measure forecast agreement with a robust empirical relation, not exact enforcement of the original SWMM geometry. Absolute-unit metrics are emphasized because several nearly dry nodes have training-storage scales close to zero, making node-wise percentage normalization unstable. Exploratory normalized values remain available in the machine-readable CSV. Persistence is not tabulated because it repeats a previously observed depth--storage pair and lies essentially on the empirical-curve floor.
+\small
+\begin{longtable}{@{}>{\raggedleft\arraybackslash}p{0.07\textwidth} p{0.29\textwidth} >{\raggedleft\arraybackslash}p{0.10\textwidth} >{\raggedleft\arraybackslash}p{0.10\textwidth} >{\raggedleft\arraybackslash}p{0.14\textwidth} >{\raggedleft\arraybackslash}p{0.13\textwidth}@{}}
+\caption{Agreement with empirical node-specific SWMM depth--storage curves on the locked test set. RMSE, MAE, and $Q_{0.95}(|e|)$ are reported in m$^3$; outside range is the percentage of predicted depths beyond the training-curve domain.}\label{tab:depth_storage_consistency}\\
+\toprule
+H (min) & Model & RMSE & MAE & $Q_{0.95}(|e|)$ & Outside range \\
+\midrule
+\endfirsthead
+\multicolumn{6}{c}{\tablename\ \thetable{} -- continued} \\
+\toprule
+H (min) & Model & RMSE & MAE & $Q_{0.95}(|e|)$ & Outside range \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r}{Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+15 & SWMM target floor & 0.1272 & 0.0020 & 0.0000 & 0.68\% \\
+15 & Unconstrained GNN & 3.3494 & 0.9218 & 2.3564 & 5.37\% \\
+15 & Exact GNN, affine & 6.7325 & 2.3109 & 6.0648 & 1.40\% \\
+15 & Exact GNN, bound-preserving & 6.5150 & 2.0405 & 5.8838 & 1.40\% \\
+15 & Post-hoc, affine & 4.0046 & 1.1372 & 3.8261 & 5.37\% \\
+15 & Post-hoc, bound-preserving & 3.8009 & 0.9616 & 3.6331 & 5.37\% \\
+30 & SWMM target floor & 0.1272 & 0.0020 & 0.0000 & 0.66\% \\
+30 & Unconstrained GNN & 4.0370 & 1.1787 & 3.9733 & 2.45\% \\
+30 & Exact GNN, affine & 6.5518 & 2.3992 & 7.6238 & 12.48\% \\
+30 & Exact GNN, bound-preserving & 5.7265 & 1.5319 & 5.3594 & 12.48\% \\
+30 & Post-hoc, affine & 4.8971 & 2.7450 & 6.1266 & 2.45\% \\
+30 & Post-hoc, bound-preserving & 4.4402 & 2.4481 & 6.0372 & 2.45\% \\
+60 & SWMM target floor & 0.1272 & 0.0020 & 0.0000 & 0.68\% \\
+60 & Unconstrained GNN & 5.0230 & 2.4050 & 6.6969 & 1.09\% \\
+60 & Exact GNN, affine & 5.9323 & 2.7608 & 6.9498 & 3.45\% \\
+60 & Exact GNN, bound-preserving & 5.3034 & 2.3351 & 5.6743 & 3.45\% \\
+60 & Post-hoc, affine & 5.8516 & 2.8090 & 7.2925 & 1.09\% \\
+60 & Post-hoc, bound-preserving & 5.1560 & 1.2528 & 4.6063 & 1.09\% \\
+120 & SWMM target floor & 0.1272 & 0.0020 & 0.0000 & 0.66\% \\
+120 & Unconstrained GNN & 5.6534 & 3.2496 & 6.3379 & 12.76\% \\
+120 & Exact GNN, affine & 6.6268 & 3.9072 & 11.1034 & 1.45\% \\
+120 & Exact GNN, bound-preserving & 6.3138 & 3.3370 & 10.6078 & 1.45\% \\
+120 & Post-hoc, affine & 5.5321 & 2.8720 & 6.9144 & 12.76\% \\
+120 & Post-hoc, bound-preserving & 4.8687 & 1.2741 & 5.0122 & 12.76\% \\
+\end{longtable}
+\normalsize
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/Figure_11_depth_storage_consistency.png}
+\caption{Depth--storage consistency RMSE across forecast horizons. The SWMM-target curve reports the empirical-curve approximation floor. Persistence is omitted because it repeats an observed depth--storage pair and is nearly indistinguishable from that floor.}
+\end{figure}

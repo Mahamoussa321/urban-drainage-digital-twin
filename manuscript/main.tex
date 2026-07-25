@@ -1,0 +1,1008 @@
+% !TeX program = pdflatex
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable, array,calc, multirow}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\newcommand{\real}[1]{#1}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\DeclareMathOperator{\MSE}{MSE}
+\DeclareMathOperator{\RMSE}{RMSE}
+\DeclareMathOperator{\MAE}{MAE}
+\AtBeginEnvironment{longtable}{\small}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{8pt}
+\captionsetup{font=small,labelfont=bf}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,citecolor=green!35!black,urlcolor=blue!55!black}
+\journal{Results in Engineering}
+
+\begin{document}
+\begin{frontmatter}
+\title{Mass-Conserving Graph Neural Forecasting for Multi-Horizon Urban-Drainage Digital Twins}
+\author[usu]{Maha Moussa\corref{cor1}}
+\ead{maha.moussa@usu.edu}
+\author[usu]{Yan Sun}
+
+\cortext[cor1]{Corresponding author.}
+\affiliation[usu]{organization={Department of Mathematics and Statistics, Utah State University},addressline={3900 Old Main Hill},city={Logan},postcode={84322-3900},state={Utah},country={USA}}
+\begin{abstract}
+Fast hydraulic forecasting is needed for urban-drainage digital twins, yet learned surrogates can violate continuity or produce inadmissible states. We develop a directional graph neural forecasting framework with a differentiable exact-conservation projection and a closed-form bound-preserving repair, evaluated on the Astlingen SWMM benchmark. A leap-year simulation at five-minute resolution yielded 105,408 hydraulic states on a directed graph with 30 nodes and 29 links. One hour of node and edge history was used to forecast depth, storage volume, link flow, and net external source 15--120 minutes ahead under chronological partitions and a locked test set of 10,517 windows. Comparators included persistence, unconstrained, soft-conservation, and exact-conservation GNNs, post-hoc projection, and independent Temporal GRU and GCN-GRU baselines. The best learned depth forecasts reduced persistence RMSE by 23--35\% across horizons. At 60 minutes over five random initializations, the soft-conservation GNN achieved $0.06830\pm0.00029\,\mathrm{m}$ depth RMSE, compared with $0.06994\pm0.00204\,\mathrm{m}$ for GCN-GRU and $0.07221\pm0.00063\,\mathrm{m}$ for Temporal GRU. Because the affine projection does not modify depth, post-hoc GCN-GRU depth RMSE was retained; mean continuity residual fell from $6.97\,\mathrm{m^3}$ to $3.83\times10^{-6}\,\mathrm{m^3}$, while mean storage and flow RMSE improved slightly. The repair eliminated all negative depth and storage predictions while retaining numerical continuity. Conformal intervals achieved approximately 95\% marginal coverage, but surcharge coverage fell to 36.6--75.9\%. Modular projection therefore provides an architecture-independent continuity guarantee with limited predictive cost, without establishing complete hydraulic feasibility or rare-event conditional validity.
+\end{abstract}
+\begin{keyword}
+urban drainage \sep digital twin \sep graph neural network \sep mass conservation \sep SWMM \sep conformal prediction \sep uncertainty quantification
+\end{keyword}
+\end{frontmatter}
+
+
+\section*{Nomenclature}
+\begin{center}
+\begin{tabular}{@{}p{0.20\textwidth}p{0.70\textwidth}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Definition}\\
+\midrule
+$G=(\mathcal{V},\mathcal{E})$ & Directed drainage graph with node set $\mathcal{V}$ and link set $\mathcal{E}$.\\
+$n,m$ & Numbers of nodes and directed links.\\
+$B$ & Node--edge incidence matrix; $-1$ at a link source and $+1$ at its destination.\\
+$d_t$ & Vector of node water depths at time $t$.\\
+$V_t$ & Vector of node storage volumes at time $t$.\\
+$q_t$ & Vector of directed link flows at time $t$.\\
+$s_t$ & Vector of net external node sources at time $t$.\\
+$\Delta t,\Delta T$ & Five-minute sampling interval and direct forecast interval.\\
+$h$ & Forecast horizon in five-minute steps.\\
+$X_t,U_t$ & Node and edge history tensors.\\
+$\theta$ & Trainable graph neural network parameters.\\
+$W$ & Positive-definite weighting matrix for exact projection.\\
+$Az=b$ & Affine integrated-continuity constraint.\\
+$\Pi_W$ & Weighted exact-conservation projection.\\
+$\alpha$ & Miscoverage level for conformal prediction.\\
+$R$ & Forecast-time hydraulic risk score.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Introduction}
+Urban drainage networks are spatially distributed dynamical systems in which rainfall-derived inflow, storage, pipe conveyance, surface overflow, and engineered controls interact over time. High-fidelity hydraulic simulators such as the U.S. Environmental Protection Agency Storm Water Management Model (SWMM) remain the principal tools for representing these processes \cite{rossman2022}. Their mechanistic fidelity, however, can become computationally burdensome when a digital twin must repeatedly update network states, evaluate multiple horizons, quantify uncertainty, or support optimization. This tension has motivated data-driven hydraulic surrogates that approximate a simulator or monitored system at substantially lower computational cost \cite{garcia2015,kwon2021,fu2022,palmitessa2022,zhang2024}.
+
+Deep learning has broadened the set of attainable urban-water prediction tasks, including water-level forecasting, missing-sensor reconstruction, inundation mapping, and surrogate hydraulic simulation \cite{kwon2021,fu2022,palmitessa2022,zhang2024}. Nevertheless, standard recurrent and convolutional architectures do not naturally encode a drainage network as a directed graph. The graph representation is more than a convenient data structure: manholes, junctions, outlets, and storage elements are node states; conduits and control links are edge states; and the incidence matrix provides an algebraic representation of network continuity. Message-passing graph neural networks therefore offer a natural inductive bias for urban drainage prediction \cite{li2024,he2025,qian2026,gilmer2017,kipf2017,battaglia2018}. Recent studies have demonstrated graph-based surrogates for system-wide water-level or hydraulic-state prediction \cite{zhang2024,li2024,he2025,qian2026,yin2026}. The present study targets a distinct engineering question: rather than proposing only another graph architecture or physics penalty, it asks whether joint state, flow, and source forecasts can be projected analytically onto a continuity-feasible set and then repaired to satisfy nonnegativity.
+
+A common response to physical inconsistency is to add a penalty term to the training loss. Soft constraints can improve average behavior, but they do not guarantee feasibility for any individual forecast. This distinction is consequential in drainage engineering: a small average residual can coexist with a large local continuity violation during an event. Physics-informed neural networks and theory-guided learning have shown the value of embedding governing relations into statistical models \cite{raissi2019,karpatne2017,willard2022}, while differentiable optimization layers provide a mechanism for solving a constrained problem inside a network \cite{amos2017}. For linear conservation laws, an exact weighted projection is especially attractive because it has a closed form, is differentiable, and returns the unique minimum-change feasible forecast.
+
+Exact equality constraints still do not solve every physical problem. In the present application, the first affine conservation projection can correct a raw forecast while permitting negative storage or negative depth, particularly in dry or nearly dry nodes. Negative states are numerically possible because depth and storage are separate learned outputs and the equality constraint alone does not impose lower bounds. A practically useful digital-twin surrogate should therefore distinguish three levels of structure: predictive accuracy, equality feasibility, and inequality admissibility. Treating those levels separately makes it possible to quantify the price of each constraint rather than obscuring tradeoffs within a single loss.
+
+Uncertainty adds a further layer. Split conformal prediction offers finite-sample marginal coverage under exchangeability without requiring a parametric error distribution \cite{vovk2005,lei2018,angelopoulos2023}. The forecast windows used here overlap in time and are therefore not strictly exchangeable; coverage is interpreted as empirical chronological calibration rather than as a direct invocation of the classical finite-sample theorem. A phase-offset thinning sensitivity analysis was added to assess whether overall coverage conclusions persist when retained windows overlap less strongly. Yet marginal validity does not imply conditional validity during operationally important regimes. In drainage forecasting, surcharge and rapid-rise observations are rare, strongly nonstationary, and potentially underrepresented in the calibration sample. A digital twin can thus be accurate on average, exactly mass-conserving, and still overstate uncertainty reliability in the most hazardous conditions. An explicit conditional diagnostic is needed to expose this failure mode.
+
+This study develops and evaluates mass-conserving graph neural forecasting for an urban-drainage digital-twin workflow using the publicly available Astlingen SWMM benchmark \cite{sun2021}. The investigation advances the computational evidence beyond one-step forecasting by using direct horizons of 15, 30, 60, and 120 minutes; chronology-preserving train, validation, calibration, and locked-test partitions; event-focused rapid-rise and surcharge diagnostics; five-seed robustness at 60 minutes; two independent recurrent baselines; runtime analysis; exact and post-hoc projection ablations; a nonnegative-state repair; correction-attribution and empirical depth--storage consistency diagnostics; and forecast-conditioned conformal intervals. The work is deliberately framed as a single-network forecasting benchmark rather than a claim of universal cross-network generalization or a complete operational digital twin.
+
+\paragraph{Contributions} This work contributes (i) a direct multi-horizon node-and-edge GNN for drainage hydraulics; (ii) a differentiable weighted affine projection that enforces integrated continuity; (iii) a closed-form bound-preserving exact repair; (iv) a five-seed comparison against topology-free Temporal GRU and graph-temporal GCN-GRU baselines; (v) correction-attribution, event-focused, and empirical depth--storage consistency audits; and (vi) an uncertainty audit that separates forecast-identifiable risk from truth-defined rare-event coverage.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_01_workflow.png}
+\caption{Study workflow. A full-year SWMM simulation is converted to a directed node--edge sequence, mapped through a direct multi-horizon graph neural network, and evaluated under unconstrained, soft-conservation, exact-conservation, post-hoc, and bound-preserving variants. All headline metrics are computed on a locked chronological test set.}
+\label{fig:workflow}
+\end{figure}
+
+\section{Study system and experimental
+data}
+
+\subsection{Astlingen hydraulic
+benchmark}
+
+The hydraulic source was the Astlingen benchmark network, a SWMM model
+created for benchmarking urban-drainage analysis and control methods
+\cite{sun2021}. The benchmark was executed through the SWMM 5.2 computational
+engine \cite{rossman2022}. The simulated period extended from 1 January through 31
+December 2000, a leap year, with a 30-second routing step and a
+five-minute reporting interval. The resulting extraction contained
+105,408 time records. The directed graph comprised 30 modeled nodes and
+29 links.
+The benchmark is configured in SI units with cubic metres per second (CMS) as the SWMM flow unit. Accordingly, depth is reported in metres, storage in cubic metres, flow and reconstructed source in cubic metres per second, and the integrated continuity residual in cubic metres.
+
+The study uses simulator-generated hydraulic states rather than field
+observations. This design provides complete network-wide labels and
+exact topology, making it suitable for controlled tests of conservation.
+It also limits the conclusions: errors associated with sensor noise,
+unmodeled field processes, parameter uncertainty, and topology
+misspecification are not represented.
+
+\subsection{Dynamic and static graph
+variables}
+
+At each reporting time, every node carried five dynamic inputs: depth,
+storage volume, total inflow, total outflow, and overflow. Every
+directed link carried flow, hydraulic depth, and setting. Node metadata
+included invert elevation, full depth, surcharge depth, ponded area,
+planar coordinates, and node-type indicators. Edge metadata included
+direction, inlet and outlet offsets, flow limit, and link-type
+indicators. Static and dynamic features were concatenated only through
+learned encoders; no future rainfall or future hydraulic state was
+included in an input window.
+
+\begin{equation}
+G=(\mathcal{V},\mathcal{E},B),\qquad B\in\mathbb{R}^{n\times m},
+\end{equation}
+
+where $B_{ie}$=-1 when link e leaves node i, $B_{ie}$=+1 when it
+enters node i, and $B_{ie}$=0 otherwise. Consequently, $Bq_t$ is the
+vector of net internal link inflow at time t.
+
+\begin{equation}
+X_t=[x_{t-H+1},\ldots,x_t]\in\mathbb{R}^{H\times n\times p_n},\qquad U_t=[u_{t-H+1},\ldots,u_t]\in\mathbb{R}^{H\times m\times p_e},
+\end{equation}
+
+with $H=12$ five-minute steps, corresponding to one hour of antecedent
+hydraulic history.
+
+\subsection{Chronological partitioning and leakage
+control}
+
+Forecast windows were assigned chronologically rather than randomly. The
+final experiment used 50,000 training windows, 15,785 validation
+windows, 10,515 calibration windows, and 10,517 locked-test windows. A
+24-step purge gap, equal to two hours, separated adjacent partitions.
+The training interval ended on 25 August 2000 at 21:50; validation ran from 25 August 2000 at 23:55 through 19 October 2000 at 19:15; calibration ran from 19 October 2000 at 21:20 through 25 November 2000 at 09:30; and the locked test interval ran from 25 November 2000 at 11:35 through 31 December 2000 at 23:55. These timestamps are the target-window boundaries after purging.
+Normalization parameters were estimated from training data only; early
+stopping used only validation data; conformal quantiles and event
+thresholds used only calibration data; and test performance was computed
+once on the locked test interval.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Hydraulic dataset and experimental configuration.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Item}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Specification}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Hydraulic engine & EPA SWMM 5.2 \\
+Simulation interval & 1 Jan-31 Dec 2000 \\
+Routing / reporting step & 30 s / 5 min \\
+Records & 105,408 \\
+Graph size & 30 nodes, 29 directed links \\
+History length & 12 steps (60 min) \\
+Direct horizons & 15, 30, 60, 120 min \\
+Train / validation & 50,000 / 15,785 windows \\
+Calibration / locked test & 10,515 / 10,517 windows \\
+Purge gap & 24 steps (2 h) \\
+Robustness seeds & 20260721-20260725 at 60 min \\
+Architecture & 96 hidden units; 4 message-passing layers; dropout
+0.08 \\
+Optimization & AdamW, lr=0.0007, weight decay=10$^{-5}$ \\
+Training & Up to 60 epochs; batch 256; patience 12; CPU \\
+Trainable parameters & 457,828 \\
+\end{longtable}
+
+\section{Methods}
+
+\subsection{Direct multi-horizon forecasting
+target}
+
+Each model maps the one-hour history ending at anchor time $a$ directly to
+a target time $t=a+h$, avoiding recursive error accumulation. For a
+horizon of $h$ reporting steps, $\Delta T=h\Delta t$. Depth and storage targets are
+endpoint states. Link flow and net external source targets are interval
+averages over the future interval so that the integrated continuity
+relation remains dimensionally and physically coherent.
+
+\begin{equation}
+(\widehat d_t,\widetilde V_t,\widetilde q_{a:t},\widetilde s_{a:t})=f_\theta(X_a,U_a,X_{\mathrm{static}},U_{\mathrm{static}},B;h),
+\end{equation}
+
+\begin{equation}
+\overline q_{a:t}=\frac{1}{h}\sum_{k=1}^{h}q_{a+k},\qquad \overline s_{a:t}=\frac{1}{h}\sum_{k=1}^{h}s_{a+k},
+\end{equation}
+
+\begin{equation}
+V_t=V_a+\Delta T\left(B\overline q_{a:t}+\overline s_{a:t}\right).
+\end{equation}
+
+\subsection{Reconstruction of the external
+source}
+
+SWMM-reported total inflow and outflow cannot be interpreted naively as
+a purely external source because they may include internal conveyance.
+The node-wise net external source was therefore reconstructed from
+storage and link flow so that the discrete continuity equation closed
+exactly on the extracted sequence.
+
+\begin{equation}
+s_t=\frac{V_t-V_{t-1}}{\Delta t}-Bq_t.
+\end{equation}
+
+This source collects all non-link contributions required by the discrete
+balance, including external inflow, surface loss, overflow, and other
+net node-level effects represented by the simulator. It is a
+balance-closing variable rather than a claim that each physical source
+component has been separately identified.
+Because this balance-closing source is jointly predicted and may be adjusted by the projection, a near-zero residual is an algebraic guarantee for the joint forecast, not an independent validation of the external forcing. The weighting matrix penalizes changes in standardized coordinates so that storage, flow, and source corrections are measured on comparable scales. Claims are therefore limited to internally consistent joint forecasts.
+
+\subsection{Feature standardization}
+
+Each dynamic output channel was standardized with training-set moments.
+Static variables were standardized analogously when continuous and
+one-hot encoded when categorical. Let $\mu_j$ and $\sigma_j$ denote the training
+mean and standard deviation of channel j. A small numerical floor was
+used for nearly constant channels.
+
+\begin{equation}
+\widetilde x_j=\frac{x_j-\mu_j}{\max(\sigma_j,\varepsilon)},\qquad \varepsilon>0.
+\end{equation}
+
+\subsection{Directional spatiotemporal graph neural
+network}
+
+Node and edge histories were flattened across the 12-step temporal
+window, concatenated with static descriptors, and passed through
+separate multilayer encoders. Each encoder consisted of a linear map,
+the SiLU activation, and layer normalization. Four directional
+message-passing layers then alternated edge-to-node aggregation with
+node-to-edge updating. Incoming and outgoing messages were retained
+separately to respect link direction.
+
+\begin{equation}
+h_i^{(0)}=\operatorname{LN}\!\left[\operatorname{SiLU}\!\left(W_x\operatorname{vec}(X_{a,i})+W_sx_i^{\mathrm{static}}+b_x\right)\right],
+\end{equation}
+
+\begin{equation}
+g_e^{(0)}=\operatorname{LN}\!\left[\operatorname{SiLU}\!\left(W_u\operatorname{vec}(U_{a,e})+W_ru_e^{\mathrm{static}}+b_u\right)\right],
+\end{equation}
+
+\begin{equation}
+m_e^{(\ell)}=\phi_m^{(\ell)}\!\left(\left[h_{\operatorname{src}(e)}^{(\ell)},h_{\operatorname{dst}(e)}^{(\ell)},g_e^{(\ell)}\right]\right),
+\end{equation}
+
+\begin{equation}
+m_{i,\mathrm{in}}^{(\ell)}=\sum_{e:\operatorname{dst}(e)=i}m_e^{(\ell)},\qquad m_{i,\mathrm{out}}^{(\ell)}=\sum_{e:\operatorname{src}(e)=i}m_e^{(\ell)},
+\end{equation}
+
+\begin{equation}
+h_i^{(\ell+1)}=\operatorname{LN}\!\left[h_i^{(\ell)}+\phi_v^{(\ell)}\!\left(\left[h_i^{(\ell)},m_{i,\mathrm{in}}^{(\ell)},m_{i,\mathrm{out}}^{(\ell)}\right]\right)\right],
+\end{equation}
+
+\begin{equation}
+g_e^{(\ell+1)}=\operatorname{LN}\!\left[g_e^{(\ell)}+\phi_e^{(\ell)}\!\left(\left[g_e^{(\ell)},h_{\operatorname{src}(e)}^{(\ell)},h_{\operatorname{dst}(e)}^{(\ell)}\right]\right)\right].
+\end{equation}
+
+After L=4 layers, separate linear heads produced node depth, node
+storage, node source, and link flow. The architecture contained 457,828
+trainable parameters for every learned variant, ensuring that
+comparisons isolated the effect of the constraint rather than network
+capacity.
+
+\begin{equation}
+\widetilde d_t=\psi_d(h^{(L)}),\quad \widetilde V_t=\psi_V(h^{(L)}),\quad \widetilde s_{a:t}=\psi_s(h^{(L)}),\quad \widetilde q_{a:t}=\psi_q(g^{(L)}).
+\end{equation}
+
+\subsection{Baselines and training objectives}
+
+Persistence repeats the most recent state and flow across the forecast horizon. The unconstrained GNN minimizes normalized prediction error. The soft-conservation GNN adds a squared integrated-continuity residual. The exact-conservation GNN applies a differentiable projection during the forward pass. A post-hoc exact variant applies the same projection to the trained unconstrained network without retraining.
+
+Two independent recurrent comparators were added at the primary 60-minute horizon. The topology-free Temporal GRU encodes each node and edge history independently with shared gated recurrent units \cite{cho2014}; static descriptors are concatenated after recurrent encoding, and no message passing occurs. The GCN-GRU uses the same recurrent encoders followed by three normalized graph-convolution layers on an undirected adjacency derived from the drainage incidence matrix \cite{kipf2017}. Both baselines used 96 hidden units, a 0.08 dropout rate in the feed-forward heads, identical normalized inputs and targets, and the same chronological partitions as the proposed models. The Temporal GRU contained 79,204 trainable parameters and the three-layer GCN-GRU contained 275,524, compared with 457,828 for the directional GNN. These counts show that the topology comparison is not a parameter-matched ablation; it is an independent architecture comparison under identical optimization budgets, input features, target definitions, early stopping, and evaluation windows. The exact affine projection was also applied post hoc to both recurrent baselines to test whether the conservation operator generalizes beyond the main directional GNN architecture.
+
+\begin{equation}
+\widehat d_t^{\mathrm{pers}}=d_a,\quad \widehat V_t^{\mathrm{pers}}=V_a,\quad \widehat q_{a:t}^{\mathrm{pers}}=q_a,\quad \widehat s_{a:t}^{\mathrm{pers}}=s_a.
+\end{equation}
+
+\begin{equation}
+\mathcal{L}_{\mathrm{pred}}=\frac{1}{4}\!\left[\operatorname{MSE}(\widetilde d_t,d_t)+\operatorname{MSE}(\widetilde V_t,V_t)+\operatorname{MSE}(\widetilde q_{a:t},\overline q_{a:t})+\operatorname{MSE}(\widetilde s_{a:t},\overline s_{a:t})\right].
+\end{equation}
+
+\begin{equation}
+r_{\mathrm{mass}}=\widetilde V_t-V_a-\Delta T\left(B\widetilde q_{a:t}+\widetilde s_{a:t}\right),
+\end{equation}
+
+\begin{equation}
+\mathcal{L}_{\mathrm{soft}}=\mathcal{L}_{\mathrm{pred}}+\lambda_{\mathrm{mass}}\operatorname{mean}\!\left(\lVert r_{\mathrm{mass}}\rVert_2^2\right),\qquad \lambda_{\mathrm{mass}}=0.10.
+\end{equation}
+
+All learned models were trained with AdamW at a learning rate of $7\times10^{-4}$ and weight decay of $10^{-5}$, using batches of 256 windows, a maximum of 60 epochs, and early stopping after 12 validation epochs without improvement. The 60-minute study used seeds 20260721--20260725. All reported runs used CPU inference and identical data partitions. The within-architecture comparison isolates conservation operators while the Temporal GRU and GCN-GRU provide independent temporal and graph-temporal comparators.
+
+\subsection{Differentiable exact-conservation
+projection}
+
+Let $z$ concatenate the predicted storage, interval-mean flow, and
+interval-mean source. Integrated continuity defines an affine set $Az=b$.
+The raw network forecast $\widetilde z$ is projected onto this set under a
+positive-definite diagonal metric $W$. W was selected so that the
+correction is Euclidean in standardized output coordinates;
+equivalently, W$^{-1}$ scales with training variances.
+
+\begin{equation}
+z=\begin{bmatrix}V_t^\top&\overline q_{a:t}^\top&\overline s_{a:t}^\top\end{bmatrix}^\top,
+\end{equation}
+
+\begin{equation}
+A=\begin{bmatrix}I_n&-\Delta T B&-\Delta T I_n\end{bmatrix},\qquad b=V_a,\qquad Az=b.
+\end{equation}
+
+\begin{equation}
+\label{eq:affine-projection-problem}
+z^\star=\underset{z}{\operatorname{arg\,min}}\;\frac{1}{2}(z-\widetilde z)^\top W(z-\widetilde z)\quad\text{subject to}\quad Az=b,\;W\succ0.
+\end{equation}
+
+The Karush-Kuhn-Tucker conditions yield a closed-form projection. The
+identity block in A gives full row rank, so  $AW^{-1}A^\top$ is nonsingular for
+$W\succ0$.
+
+\begin{equation}
+\label{eq:affine-projection}
+z^\star=\widetilde z-W^{-1}A^\top\left(AW^{-1}A^\top\right)^{-1}(A\widetilde z-b).
+\end{equation}
+
+\begin{equation}
+\label{eq:affine-feasibility}
+Az^\star=A\widetilde z-AW^{-1}A^\top\left(AW^{-1}A^\top\right)^{-1}(A\widetilde z-b)=b.
+\end{equation}
+
+The mapping is affine and differentiable in $\widetilde z$ and b. It is also the
+unique closest feasible point in the $W$-norm. Thus, the exact model can
+be trained end to end, while the same operator can be used as a post-hoc
+repair. The projection enforces integrated continuity only; it does not
+impose nonnegative states or all hydraulic inequalities.
+
+\subsection{Bound-preserving exact
+repair}
+
+Audit of the affine exact forecasts showed that a small fraction of
+depths and a larger fraction of storage values were negative,
+principally during dry states. To address these inadmissible values, we introduced a
+second closed-form repair. Depth and storage were first clipped to lower
+bounds, and flow and source were then adjusted by the minimum
+standardized correction required to restore continuity.
+
+\begin{equation}
+d^+=\max(d^\star,0),\qquad V^+=\max(V^\star,0),
+\end{equation}
+
+\begin{equation}
+\label{eq:bound-residual}
+r=\frac{V^+-V_a}{\Delta T}-\left(Bq^\star+s^\star\right),
+\end{equation}
+
+\begin{equation}
+\label{eq:bound-problem}
+\underset{\delta q,\delta s}{\operatorname{minimize}}\;\left\lVert\frac{\delta q}{\sigma_q}\right\rVert_2^2+\left\lVert\frac{\delta s}{\sigma_s}\right\rVert_2^2\quad\text{subject to}\quad B\delta q+\delta s=r.
+\end{equation}
+
+\begin{equation}
+\label{eq:bound-lambda}
+\lambda=\left(\sigma_q^2BB^\top+\sigma_s^2I_n\right)^{-1}r,
+\end{equation}
+
+\begin{equation}
+\delta q=\sigma_q^2B^\top\lambda,\qquad \delta s=\sigma_s^2\lambda,\qquad q^+=q^\star+\delta q,\qquad s^+=s^\star+\delta s.
+\end{equation}
+
+\begin{equation}
+V^+=V_a+\Delta T\left(Bq^++s^+\right),\qquad d^+\ge0,\qquad V^+\ge0.
+\end{equation}
+
+The repair is exact up to floating-point tolerance and is conditional on
+the clipped storage. It does not enforce a deterministic geometric
+relation between $d^+$ and $V^+$, pipe capacity, pump or gate limits, or
+dynamic-wave momentum. Accordingly, the manuscript uses the precise
+phrase ``mass-conserving with nonnegative state predictions'' rather
+than ``fully physics-feasible.''
+
+\subsection{Forecast-conditioned conformal
+prediction}
+
+Uncertainty was evaluated for exact-model depth predictions using split
+conformal calibration at nominal coverage levels of 90\%, 95\%, and
+99\%. Three methods were compared: pooled marginal symmetric intervals,
+node-wise symmetric intervals, and node-wise risk-stratified asymmetric
+intervals. The adaptive method used only information available at
+forecast time: current depth, predicted depth, full depth, and positive
+predicted rise. Future surcharge or overflow labels were never used to
+choose an interval; they were used only for diagnostic evaluation.
+
+\begin{equation}
+k_\alpha=\min\!\left\{n_{\mathrm{cal}},\left\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\right\rceil\right\},\qquad Q_{1-\alpha}=e_{(k_\alpha)},
+\end{equation}
+
+\begin{equation}
+R=\max\!\left(\frac{\widehat d}{d_{\mathrm{full}}},\frac{d_{\mathrm{current}}}{d_{\mathrm{full}}}\right)+0.25\,\frac{\max(\widehat d-d_{\mathrm{current}},0)}{d_{\mathrm{full}}}.
+\end{equation}
+
+Within each node, calibration risk cut points were the 50th, 80th, and
+95th percentiles of R. Signed residual quantiles produced asymmetric
+lower and upper offsets. Groups with fewer than 100 calibration values
+fell back first to node-wise and then to pooled quantiles.
+
+Because adjacent forecast windows share most of their one-hour histories, a dependence-sensitivity analysis repeated pooled 95\% calibration after phase-offset thinning. For each horizon, calibration and test windows were retained at common phase offsets using strides of one window, $b_h=\max(H,h)$ windows, and $2b_h$ windows, where $H=12$ and $h$ is the forecast horizon in five-minute steps. Coverage was summarized across all phase offsets by the mean, minimum, and maximum. This diagnostic reduces overlap among retained windows but is not presented as a proof of exact conformal validity for arbitrary dependent sequences.
+
+\begin{equation}
+C_{1-\alpha}(x)=\left[\widehat d(x)+Q^-_{\alpha/2,g(x)},\;\widehat d(x)+Q^+_{1-\alpha/2,g(x)}\right].
+\end{equation}
+
+\subsection{Evaluation metrics and event
+regimes}
+
+RMSE and MAE were computed over all node-time or link-time elements.
+Integrated mass residuals were summarized by mean and maximum absolute
+values. Event thresholds were estimated exclusively from calibration
+data. Rapid rise was defined by the upper decile of positive depth
+change; extreme depth used the upper decile of observed depth. Surcharge
+and observed overflow were evaluated as truth-defined diagnostics.
+
+\begin{equation}
+\operatorname{RMSE}(y,\widehat y)=\left[\frac{1}{N}\sum_{i=1}^{N}(\widehat y_i-y_i)^2\right]^{1/2},
+\end{equation}
+
+\begin{equation}
+\operatorname{MAE}(y,\widehat y)=\frac{1}{N}\sum_{i=1}^{N}\lvert\widehat y_i-y_i\rvert,
+\end{equation}
+
+\begin{equation}
+M_{\mathrm{mean}}=\operatorname{mean}\!\left(\left\lvert\widehat V_t-V_a-\Delta T(B\widehat q+\widehat s)\right\rvert\right),
+\end{equation}
+
+\begin{equation}
+M_{\max}=\max\!\left(\left\lvert\widehat V_t-V_a-\Delta T(B\widehat q+\widehat s)\right\rvert\right).
+\end{equation}
+
+\begin{equation}
+\mathrm{CI}_{95}=\overline x\pm t_{0.975,\nu}\frac{s}{\sqrt{K}},\qquad K=5.
+\end{equation}
+
+\section{Results}
+
+\subsection{Verification and locked-test
+integrity}
+
+The full simulation, graph extraction, split construction, model training, conditional conformal analysis, bound-preserving repair, independent-baseline study, and figure-generation pipelines passed their automated verification stages. The final bound-preserving package contained 16 model-experiment combinations: two exact-projection variants across the four primary horizons and the five 60-minute robustness seeds. The public v1.0.0 release passed 25 unit and regression tests, and the publication-upgrade module added six passing tests for the independent baselines and saved-prediction diagnostics. A clean single-command reproduction regenerated and verified the full-year one-step, multi-horizon, conditional conformal, bound-preserving, and manuscript-figure stages; the final cryptographic manifest hashed 112 code files and 34 reproduced result files. The new Temporal GRU and GCN-GRU experiments were trained across the same five seeds. No SWMM rerun or neural retraining was used for the bound-preserving or saved-prediction diagnostic stages; both operated on verified predictions and tables.
+
+\subsection{Multi-horizon predictive
+accuracy}
+
+Learned graph models outperformed persistence for depth, storage, and
+flow at every direct horizon, although the leading learned variant
+changed with horizon and variable. At 15 minutes, the unconstrained GNN
+reduced depth RMSE from 0.03473 to 0.02344, a 32.5\% reduction. At 30
+minutes, the same model attained 0.03864 versus 0.05934 for persistence,
+a 34.9\% reduction. At 60 minutes, the soft-conservation model was best
+at 0.06841 versus 0.09908, a 31.0\% reduction. At 120 minutes, the
+unconstrained model attained 0.12281 versus 0.15956, a 23.0\% reduction.
+The declining relative gain at 120 minutes indicates that all methods
+encounter greater irreducible uncertainty as the forecast interval
+expands, but the learned models retain a substantial advantage.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_02_depth_rmse_by_horizon.png}
+\caption{Node-depth RMSE (m) across direct forecast horizons for persistence and the four learned or projected alternatives.}
+\label{fig:depth_rmse}
+\end{figure}
+
+Storage-volume improvements were similarly consistent. The best volume
+model reduced persistence RMSE by 45.8\%, 38.4\%, 34.7\%, and 24.4\% at
+15, 30, 60, and 120 minutes, respectively. At 15 minutes, the trained
+exact-conservation GNN achieved the lowest storage RMSE (3.169). At 30
+and 120 minutes, the post-hoc exact projection was best (6.748 and
+24.595), while the soft model led at 60 minutes (12.681). These shifts
+show that the physical projection is not uniformly detrimental:
+depending on horizon, it can improve storage prediction by reconciling
+mutually inconsistent raw outputs.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_03_volume_rmse_by_horizon.png}
+\caption{Storage-volume RMSE ($\mathrm{m^3}$) across direct forecast horizons.}
+\label{fig:volume_rmse}
+\end{figure}
+
+\paragraph{Complete horizon-by-model results.} For readability, the full primary-seed horizon-by-model table is provided in the Supplementary Information and as \path{multi_horizon_model_comparison.csv}. The main text retains the horizon curves and the five-initialization 60-minute summary, which contain the comparisons needed for the principal claims.
+
+
+
+\subsection{Exact mass conservation}
+
+The principal separation among model classes appeared in integrated
+continuity. Persistence, unconstrained, and soft models exhibited
+maximum residuals ranging from hundreds to thousands in the stored
+numerical units, with the largest value reaching 7.583$\times10^{3}$ at 120
+minutes. The exact-conservation GNN restricted maximum residuals to
+1.268$\times$10$^{-4}$, 2.747$\times$10$^{-4}$, 2.680$\times$10$^{-4}$, and 3.662$\times$10$^{-4}$ at 15, 30, 60, and
+120 minutes. Relative to persistence, the corresponding reductions were
+approximately 7.5 million-fold, 6.9 million-fold, 14.1 million-fold, and
+20.7 million-fold. Post-hoc projection achieved the same order of
+feasibility without retraining.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_04_mass_residual_by_horizon.png}
+\caption{Maximum absolute integrated continuity residual ($\mathrm{m^3}$) on a logarithmic scale. The dashed line denotes the automated verification tolerance of $0.01\,\mathrm{m^3}$.}
+\label{fig:mass_residual}
+\end{figure}
+
+Figure~\ref{fig:pareto} makes the accuracy--conservation trade-off explicit. Across horizons, the exact variants occupy the numerical-feasibility region several orders of magnitude to the left of persistence, unconstrained, and soft models, while retaining depth errors close to the predictive frontier.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_09_accuracy_conservation_pareto.png}
+\caption{Locked-test depth RMSE against the maximum integrated continuity residual. Exact variants move forecasts to the numerical-feasibility region without a large displacement in predictive error.}
+\label{fig:pareto}
+\end{figure}
+
+The exact model did not always minimize depth RMSE, but its accuracy
+remained close to the leading unconstrained or soft model. This
+establishes a transparent accuracy-feasibility tradeoff rather than an
+artificial claim that one model dominates every outcome. When continuity
+is an engineering requirement, the exact variants provide feasibility at
+a modest variable-specific error cost; when only point accuracy is
+prioritized, the unconstrained or soft model can be marginally
+preferable.
+
+\subsection{Rapid-rise regime}
+
+Performance during rapid hydraulic change was evaluated on top-decile
+positive depth-rise elements. The leading learned model reduced
+persistence depth RMSE from 0.09809 to 0.06031 at 15 minutes (38.5\%),
+from 0.17005 to 0.10933 at 30 minutes (35.7\%), from 0.28204 to 0.21190
+at 60 minutes (24.9\%), and from 0.43681 to 0.37574 at 120 minutes
+(14.0\%). The decreasing benefit with horizon is expected because a
+direct prediction farther into the future must infer event evolution
+from a fixed one-hour history. Still, the learned models remained
+superior at all four horizons.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_05_rapid_rise_depth_rmse.png}
+\caption{Depth RMSE (m) restricted to rapid-rise conditions defined using calibration-derived thresholds.}
+\label{fig:rapid_rise}
+\end{figure}
+
+\subsection{Five-seed robustness and independent baselines at 60 minutes}
+
+The 60-minute experiment was repeated with five random initializations on the same fixed dataset for the proposed GNN variants and the two recurrent comparators. These repetitions quantify optimization variability; they do not represent independent drainage networks or independently sampled event records. The soft-conservation GNN had the lowest mean depth RMSE, $0.06830\pm0.00029\,\mathrm{m}$, and the smallest across-seed variability. The exact-conservation GNN and the unconstrained GNN followed by post-hoc exact projection yielded $0.06950\pm0.00134\,\mathrm{m}$ and $0.06951\pm0.00139\,\mathrm{m}$, respectively. The independent GCN-GRU achieved $0.06994\pm0.00204\,\mathrm{m}$, whereas the topology-free Temporal GRU achieved $0.07221\pm0.00063\,\mathrm{m}$. Thus, the GCN-GRU supported predictive value from graph propagation by improving mean depth RMSE by 3.1\% relative to the Temporal GRU, and every learned model substantially outperformed persistence at $0.09908\,\mathrm{m}$.
+
+The ranking differences were small relative to five-seed uncertainty. In a paired descriptive comparison using the common seeds, the soft-conservation GNN minus GCN-GRU depth-RMSE difference was $-0.00164\,\mathrm{m}$ with a 95\% interval of $[-0.00408,0.00080]$; therefore, the results support competitive performance rather than a significance claim. The more important generalization result concerns feasibility: because depth is outside the affine correction vector, post-hoc exact projection retained GCN-GRU depth RMSE by construction and reduced its mean residual from $6.97\,\mathrm{m^3}$ to $3.83\times10^{-6}\,\mathrm{m^3}$, and slightly improved mean storage and flow RMSE. For the Temporal GRU, the same projection removed the residual without changing depth RMSE, although storage RMSE increased from 13.661 to $14.953\,\mathrm{m^3}$. This contrast shows that exact feasibility is architecture-independent but its variable-specific correction cost depends on the quality and joint consistency of the raw forecast.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_06_60min_seed_robustness.png}
+\caption{Five-seed mean depth RMSE at the 60-minute horizon for proposed models and independent recurrent baselines. Error bars show 95\% confidence-interval half-widths across seeds.}
+\label{fig:seed_robustness}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Five-seed comparison at the 60-minute horizon. Values are mean (sample standard deviation).}
+\label{tab:baseline_60min}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Depth RMSE (m)} & \textbf{Storage RMSE ($\mathrm{m^3}$)} & \textbf{Flow RMSE ($\mathrm{m^3\,s^{-1}}$)} & \textbf{Mean max. $|r|$ ($\mathrm{m^3}$)}\\
+\midrule
+Persistence & 0.09908 (0.00000) & 19.409 (0.000) & 0.01744 (0.00000) & 3.791e+03\\
+Temporal GRU & 0.07221 (0.00063) & 13.661 (0.191) & 0.01352 (0.00006) & 1.996e+03\\
+Temporal GRU + exact projection & 0.07221 (0.00063) & 14.953 (0.291) & 0.01345 (0.00007) & 2.827e-04\\
+GCN-GRU & 0.06994 (0.00204) & 13.816 (0.728) & 0.01311 (0.00008) & 1.450e+03\\
+GCN-GRU + exact projection & 0.06994 (0.00204) & 13.714 (0.520) & 0.01301 (0.00006) & 2.607e-04\\
+Unconstrained GNN & 0.06951 (0.00139) & 13.400 (0.316) & 0.01302 (0.00021) & 1.504e+03\\
+Soft-conservation GNN & \textbf{0.06830 (0.00029)} & \textbf{12.861 (0.227)} & 0.01296 (0.00010) & 8.917e+02\\
+Exact-conservation GNN & 0.06950 (0.00134) & 13.371 (0.241) & \textbf{0.01290 (0.00010)} & 2.457e-04\\
+Unconstrained GNN + exact projection & 0.06951 (0.00139) & 13.143 (0.328) & 0.01291 (0.00021) & \textbf{2.573e-04}\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\emph{The exact projection preserves the depth prediction of its base model; differences appear in storage, flow, source, and continuity residual.}
+
+
+\subsection{Raw-to-affine projection correction attribution}
+
+The affine exact projection acts on storage, link flow, and reconstructed external source; it does not modify depth. Accordingly, unchanged post-hoc depth RMSE is a consequence of the operator definition rather than an empirical indication that every predicted variable is unaffected. To audit where feasibility is obtained, the saved-prediction analysis reports the root-mean-square raw-to-affine change in storage, flow, and source in physical units and in training-standardized coordinates. It additionally reports source-prediction RMSE before and after projection. This attribution is necessary because the reconstructed source is a balance-closing variable and could otherwise absorb a disproportionate correction without being visible in the continuity residual alone.
+
+\IfFileExists{revision_data/affine_projection_summary.tex}{\input{revision_data/affine_projection_summary.tex}}{\begin{quote}\small The exact numerical attribution table is generated from the frozen saved predictions by \texttt{FINALIZE\_REMAINING\_DIAGNOSTICS.ps1}; no model retraining or test-set reselection is performed. The accompanying CSV retains both physical-unit and standardized correction magnitudes.\end{quote}}
+
+The attribution is interpreted as an audit of joint forecast consistency, not as independent validation of the reconstructed forcing. Comparisons across variables should use standardized corrections because their physical units differ.
+
+\subsection{Bound-preserving exact
+projection}
+
+The original affine exact projection solved the equality constraint but
+did not impose lower bounds. Across the 16 model-experiment
+combinations, 0.513\% of depth predictions and 37.627\% of storage
+predictions were negative before repair. The high storage fraction was
+concentrated in dry or nearly dry states and reflected small signed
+deviations around zero, but the values were physically inadmissible. The
+bound-preserving repair reduced both counts to exactly zero.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_08_negative_state_elimination.png}
+\caption{Negative-state diagnostics before and after the bound-preserving repair. The repair eliminates all negative depth and storage predictions.}
+\label{fig:negative_states}
+\end{figure}
+
+Nonnegativity was not achieved at the expense of storage accuracy.
+Averaged across all experiments, storage RMSE improved from 12.702 to
+12.381, a 2.53\% reduction. At 60 minutes across five seeds, the trained
+exact model improved from 13.371$\pm$0.241 to 12.955$\pm$0.187, while the
+post-hoc exact model improved from 13.143$\pm$0.328 to 12.932$\pm$0.341. Mean
+depth RMSE also changed slightly in the favorable direction. The worst
+repaired continuity residual was 3.014$\times$10$^{-4}$, remaining well below the
+0.01 tolerance.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_07_bound_preserving_volume_rmse.png}
+\caption{Storage-volume RMSE ($\mathrm{m^3}$) before and after the bound-preserving exact repair for the trained exact GNN and the post-hoc projection.}
+\label{fig:bound_volume}
+\end{figure}
+
+The correction-attribution diagnostic in Figure~\ref{fig:correction_attribution} shows that the lower-bound repair acts primarily on storage in physical units, whereas depth, flow, and reconstructed source corrections are much smaller on their native scales. This pattern is consistent with the concentration of negative values around dry-node storage. Because the four quantities use different units, the figure is interpreted as an engineering audit rather than a cross-variable causal ranking.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/Figure_10_projection_correction_attribution.png}
+\caption{Root-mean-square change introduced by the bound-preserving repair for the trained exact GNN at each horizon. The logarithmic scale makes small flow and source adjustments visible alongside storage corrections.}
+\label{fig:correction_attribution}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Five-seed 60-minute bound-preserving ablation.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Base forecast}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Projection}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Depth RMSE (m)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Storage RMSE ($\mathrm{m^3}$)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Worst maximum $|r|$\\
+($\mathrm{m^3}$)}\strut
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Trained exact GNN & Bound-preserving & 0.06941 $\pm$ 0.00133 & 12.955 $\pm$
+0.187 & 1.955e-04 \\
+Trained exact GNN & Affine exact & 0.06950 $\pm$ 0.00134 & 13.371 $\pm$ 0.241 &
+2.184e-04 \\
+Post-hoc exact & Bound-preserving & 0.06938 $\pm$ 0.00134 & 12.932 $\pm$ 0.341 &
+1.882e-04 \\
+Post-hoc exact & Affine exact & 0.06951 $\pm$ 0.00139 & 13.143 $\pm$ 0.328 &
+2.439e-04 \\
+\end{longtable}
+
+\IfFileExists{revision_data/depth_storage_consistency_main.tex}{\input{revision_data/depth_storage_consistency_main.tex}}{}
+
+\subsection{Computational
+performance}
+
+On CPU, learned-model inference over all 10,517 locked-test windows
+required approximately 3.0-3.4 seconds, corresponding to roughly
+3,075-3,538 windows per second. Persistence required about 1.1 seconds.
+The vectorized post-hoc exact projection required 0.34-0.56 seconds for
+the complete test set, or approximately 18,600-31,300 projected windows
+per second. These measurements show that the projection itself is
+inexpensive relative to neural inference. They do not constitute an
+end-to-end operational latency benchmark because data acquisition,
+preprocessing, communication, and control optimization were outside the
+experiment.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{CPU inference and projection throughput for 10,517
+windows.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Horizon\\
+(min)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{GNN inference\\
+(s)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{GNN throughput\\
+(windows/s)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Post-hoc projection\\
+(s)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Projection throughput\\
+(windows/s)}\strut
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & 3.19-3.42 & 3,075-3,302 & 0.564 & 18,645 \\
+30 & 3.01-3.27 & 3,216-3,496 & 0.389 & 27,062 \\
+60 & 3.09-3.18 & 3,304-3,404 & 0.372 & 28,282 \\
+120 & 2.97-3.26 & 3,224-3,537 & 0.335 & 31,349 \\
+\end{longtable}
+
+\subsection{Conditional conformal
+uncertainty}
+
+The node-wise risk-stratified asymmetric intervals achieved near-nominal
+95\% marginal coverage at all horizons: 95.27\%, 94.86\%, 94.94\%, and
+95.09\% at 15, 30, 60, and 120 minutes. Forecast-defined high-risk and
+critical-risk groups also remained close to nominal, demonstrating that
+current depth and predicted depth contain useful information for
+interval adaptation. However, truth-defined rapid-rise and surcharge
+regimes were markedly undercovered. Rapid-rise coverage ranged from
+76.0\% to 81.3\%, and surcharge coverage declined from 72.9\%-75.9\% at
+15-30 minutes to 54.0\% at 60 minutes and 36.6\% at 120 minutes.
+
+This discrepancy is scientifically important. The adaptive method can
+calibrate regimes identified by the forecast itself, but it cannot
+guarantee conditional validity for rare future events that are only
+imperfectly signaled by the forecast-time score. Moreover, because the chronological forecast windows overlap, the percentages are empirical coverage estimates under dependence. The phase-offset thinning analysis reports how the all-value estimate changes when overlap is reduced; it is used as a robustness check, not as a replacement theorem. Consequently,
+``risk-calibrated'' is not used in the title, and the conformal analysis
+is treated as both a secondary contribution and a deployment limitation.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\caption{Observed coverage of 95\% node-wise risk-stratified
+asymmetric intervals.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Horizon\\
+(min)}\strut
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{All values}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Forecast high risk}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Forecast critical risk}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Rapid rise}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Surcharge}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+15 & 95.3\% & 94.0\% & 94.4\% & 81.3\% & 72.9\% \\
+30 & 94.9\% & 94.0\% & 94.5\% & 79.3\% & 75.9\% \\
+60 & 94.9\% & 93.8\% & 94.8\% & 76.0\% & 54.0\% \\
+120 & 95.1\% & 95.3\% & 96.0\% & 76.4\% & 36.6\% \\
+\end{longtable}
+
+\emph{The 60-minute row is the mean across five seeds. Future truth
+labels are used only to evaluate coverage, not to assign an interval.}
+
+\IfFileExists{revision_data/thinned_conformal_summary.tex}{\input{revision_data/thinned_conformal_summary.tex}}{\paragraph{Dependence sensitivity.} The verified saved-prediction diagnostics generated 96 phase-offset thinning rows across horizons, conditions, and strides. The supplied finalization script converts those rows into the exact table used here; it performs no neural retraining, test-set reselection, or hyperparameter tuning.}
+
+\section{Discussion}
+
+\subsection{A projection view of physics-guided graph
+learning}
+
+The results support a modular view of physics-guided machine learning.
+The GNN learns a high-dimensional nonlinear map from recent hydraulic
+history to future node and edge variables. A linear algebraic layer then
+enforces the part of the physics that can be written exactly as an
+affine relation. This separation is attractive because the network does
+not need to discover conservation from finite samples, and the
+projection does not need to model the full nonlinear hydraulic dynamics.
+The two components solve distinct problems.
+
+Soft regularization and exact projection should not be treated as
+interchangeable. The soft model achieved the best 60-minute depth
+accuracy and the smallest seed variation, indicating that a mass penalty
+can act as a useful inductive bias. Yet its maximum residual remained on
+the order of $10^{3}$ in some experiments. The exact layer, by contrast,
+drove every forecast to the feasible affine set. For safety-relevant
+digital twins, the difference between ``small on average'' and
+``satisfied for every forecast'' may matter more than a small RMSE
+difference.
+
+The post-hoc results broaden practical applicability. An existing surrogate can be repaired without retraining, provided it predicts all variables required by the constraint and the network incidence matrix is known. This conclusion was not limited to the main directional architecture: exact projection preserved GCN-GRU depth RMSE, reduced residuals by more than eight orders of magnitude, and slightly improved mean storage and flow errors. The Temporal GRU result additionally showed that exact feasibility can carry a variable-specific correction cost when raw outputs are less jointly consistent. Together, the experiments support a deployment pathway in which a legacy predictor is wrapped with a lightweight engineering-consistency layer and the resulting correction allocation is audited rather than assumed benign.
+
+\subsection{Independent architecture comparison}
+
+The independent baselines clarify what is gained from graph structure and what is gained from conservation. GCN-GRU improved mean depth RMSE relative to the topology-free Temporal GRU, supporting a network-topology inductive bias while acknowledging that the architectures also differ in capacity and propagation layers. It did not outperform the soft-conservation GNN after five-seed averaging, and the paired interval included zero; consequently, the evidence supports competitive rather than statistically superior performance. The contribution of the present study is therefore not a universal architecture-ranking claim. It is the modular ability to impose and audit engineering feasibility across architectures while retaining predictive performance.
+
+\subsection{Equality feasibility versus hydraulic
+admissibility}
+
+The bound-preserving experiment demonstrates why exact conservation
+alone is not synonymous with physical feasibility. An
+equality-constrained projection may move storage below zero when that is
+the minimum weighted correction. The subsequent lower-bound repair
+closes this gap for two key state variables and does so with a second
+analytical solution. The repair also improved storage RMSE, showing that
+inadmissible negative values were not useful predictive signals.
+
+Nevertheless, a drainage network obeys more structure than continuity
+and nonnegativity. A fully hydraulic projection could include storage
+curves linking depth to volume, conduit or control capacities,
+non-return constraints, pump operating regions, and coupled momentum
+relations. Those constraints are nonlinear, state dependent, and
+sometimes nonsmooth. A differentiable quadratic-program layer \cite{amos2017}
+or sequential convex approximation is a possible extension, but it would
+change the computational and numerical character of the method. The
+present closed-form layer is valuable precisely because its guarantee
+and cost are transparent.
+
+\subsection{Forecast horizon and event
+dynamics}
+
+The learned advantage was largest at 15-60 minutes and narrowed at 120
+minutes, particularly during rapid rises. Direct forecasting avoids
+recursive compounding, but the input still contains only one hour of
+antecedent conditions. At longer horizons, future exogenous forcing and
+event timing become increasingly important. Adding rainfall forecasts,
+radar nowcasts, or weather-ensemble inputs could therefore yield larger
+benefits than simply increasing graph-network depth.
+
+Persistence appeared deceptively strong for peak magnitude because
+several observed depths were capped at the modeled full-depth value of
+5.0. This ceiling makes a repeated recent maximum look perfect under a
+peak-only metric. The manuscript therefore emphasizes distributed RMSE
+and rapid-rise errors rather than peak magnitude as a headline result.
+This choice illustrates the need to interrogate metric behavior before
+translating benchmark values into engineering conclusions.
+
+\subsection{Uncertainty: marginal success and rare-event
+failure}
+
+Near-nominal overall conformal coverage confirms that the calibration
+and test pipeline is internally coherent. The forecast-risk score also
+successfully identifies groups for which wider intervals are warranted.
+However, actual surcharge coverage remains far below nominal,
+particularly at 120 minutes. This is not a contradiction of
+split-conformal marginal validity; it is a reminder that marginal
+validity averages across easy and difficult regimes.
+
+Several extensions could target rare events: event-weighted calibration,
+covariate-shift-aware conformal methods, hierarchical pooling across
+nodes, separate tails for wet and dry states, or extreme-value models
+for residual exceedances. Each approach would require careful evaluation
+because very small surcharge sample sizes can produce unstable
+conditional quantiles. The present study chooses transparency over a
+nominal risk-calibration claim that the data do not support.
+
+\subsection{Implications for urban-drainage digital
+twins}
+
+A useful digital twin must be fast enough to update repeatedly,
+structurally compatible with the asset network, and trustworthy enough
+for operators to interpret its failures. The GNN supplies network-aware
+speed, the projection supplies an exact accounting identity, and the
+conditional coverage audit supplies a visible warning about rare
+regimes. Together, these components form a stronger engineering object
+than a black-box point predictor.
+
+The reported throughput indicates that model inference and projection
+are not the computational bottleneck for a network of this size.
+However, a live system would also require telemetry synchronization,
+missing-data handling, online state correction, rainfall ingestion,
+anomaly detection, and integration with optimization or control. Because
+these components were not tested, the study does not claim a complete
+real-time control platform.
+
+\subsection{Limitations and future
+research}
+
+\begin{itemize}
+\item
+  Single-network evidence: the benchmark contains one fixed topology.
+  Cross-network transfer and scalability to larger systems remain
+  untested.
+\item
+  Simulation-to-field gap: labels come from a calibrated simulator
+  rather than noisy sensors. Structural and measurement errors are not
+  represented.
+\item
+  Partial physical admissibility: continuity and nonnegative states are
+  enforced. Depth--storage agreement is audited empirically when the
+  strengthening diagnostic is present, but the storage geometry itself,
+  capacity, actuator, and momentum constraints are not imposed.
+\item
+  Balance-closing source: correction attribution is now reported, but the external source remains reconstructed from simulator storage and flow. Exact continuity is therefore a joint algebraic guarantee, not an independent validation of physical forcing.
+\item
+  Exogenous forcing: the model uses hydraulic history but no future
+  rainfall forecast, limiting longer-horizon event timing.
+\item
+  Rare-event uncertainty: surcharge sample sizes are small and
+  conditional conformal coverage is below nominal.
+\item
+  No closed-loop evaluation: forecast utility for control, overflow
+  reduction, or operational decisions was not tested.
+\end{itemize}
+
+The next research stage should therefore prioritize independent network
+validation and field-informed perturbations rather than additional
+tuning on Astlingen. A multi-network benchmark would enable tests of
+inductive transfer, network-size scaling, topology changes, and the
+stability of the projection matrix. A second priority is converting the present empirical depth--storage audit into joint admissibility enforced through known storage curves. A third is
+rare-event calibration using event-balanced or tail-aware methods
+evaluated with strictly prospective labels.
+
+\section{Conclusions}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Directional graph neural models provided accurate direct hydraulic forecasts from 15 to 120 minutes on the Astlingen benchmark. Relative to persistence, the best learned depth model reduced RMSE by approximately 23--35\% across horizons and retained substantial gains during rapid rises.
+\item
+  At the 60-minute horizon, the soft-conservation GNN achieved the lowest five-seed mean depth RMSE. GCN-GRU outperformed the topology-free Temporal GRU, supporting predictive value from network topology, while uncertainty in the paired differences precluded a superiority claim over the proposed models.
+\item
+  A weighted affine projection converted forecasts from both the main GNN and independent recurrent architectures into exactly mass-conserving outputs with negligible postprocessing cost. For GCN-GRU, projection retained depth RMSE by construction because depth was outside the affine correction vector, slightly improved mean storage and flow RMSE, and reduced continuity residuals to numerical precision.
+\item
+  Equality feasibility was not sufficient for physical admissibility. A second weighted minimum-change repair removed all negative depth and storage values, improved storage RMSE on average, retained numerical continuity, and exposed where corrections were allocated. An empirical depth--storage audit quantifies remaining geometric disagreement without claiming that the storage curve is enforced.
+\item
+  Risk-adaptive conformal intervals achieved near-nominal marginal coverage but inadequate true-surcharge coverage. The resulting system is therefore a strong single-network forecasting component for an urban-drainage digital twin, not yet a fully hydraulic, cross-network, field-validated, or closed-loop operational platform.
+\end{enumerate}
+
+\section{Declarations}
+
+\textbf{Funding:} This research received no specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\textbf{CRediT authorship contribution statement:} Maha Moussa: Conceptualization, Methodology, Software, Formal analysis, Investigation, Visualization, Writing - original draft. Yan Sun: Supervision, Methodology, Validation, Writing - review and editing.
+
+\textbf{Declaration of competing interest:} The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\textbf{Declaration of generative AI and AI-assisted technologies in the writing process:} During preparation of this work, the authors used ChatGPT (OpenAI) to support language organization and LaTeX formatting. The authors reviewed and edited all content and take full responsibility for the article.
+
+\textbf{Data and code availability:} The Astlingen SWMM benchmark is publicly available from the open-toolbox repository cited in this article. The complete source code, configurations, benchmark inputs used in the study, automated tests, final reproduction manifest, and publication figures are publicly available at \url{https://github.com/Mahamoussa321/urban-drainage-digital-twin}. The repository provides the single-command workflow \texttt{RUN\_ALL\_REPRODUCTION.ps1}, which regenerates the full-year SWMM simulation, processed graph datasets, model training, multi-horizon and multi-seed evaluations, conditional conformal analysis, bound-preserving projection, result tables, and manuscript figures. Generated intermediate arrays and trained checkpoints are not stored in GitHub because of file size; they are recreated by the documented workflow. The independent Temporal GRU and GCN-GRU baselines, paired five-seed summaries, and saved-prediction diagnostics are provided in the publication-upgrade scripts and output tables accompanying this revision.
+
+
+\begin{thebibliography}{22}
+\bibitem{rossman2022} Rossman, L.A., Simon, M., \emph{Storm Water Management Model User's Manual Version 5.2}, EPA/600/R-22/030, U.S. Environmental Protection Agency, 2022.
+\bibitem{sun2021} Sun, C., Svensen, J.L., Schütze, M., Cembrano, G., Borup, M., Puig, V., Vezzaro, L., A SWMM model for the Astlingen benchmark network, IWA Digital World Water Congress, 2021.
+\bibitem{garcia2015} García, L., Barreiro-Gomez, J., Escobar, E., Téllez, D., Quijano, N., Ocampo-Martinez, C., Modeling and real-time control of urban drainage systems: A review, \emph{Advances in Water Resources} 85 (2015) 120--132. doi:10.1016/j.advwatres.2015.08.007.
+\bibitem{kwon2021} Kwon, H.-H., Kim, S., Deep-learning-based urban flood prediction: A review, \emph{Water} 13 (2021) 3545.
+\bibitem{fu2022} Fu, G., Jin, Y., Sun, S., Yuan, Z., Butler, D., The role of deep learning in urban water management: A critical review, \emph{Water Research} 223 (2022) 118973. doi:10.1016/j.watres.2022.118973.
+\bibitem{palmitessa2022} Palmitessa, R., Grum, M., Engsig-Karup, A.P., Löwe, R., Accelerating hydrodynamic simulations of urban drainage systems with physics-guided machine learning, \emph{Water Research} 223 (2022) 118972. doi:10.1016/j.watres.2022.118972.
+\bibitem{zhang2024} Zhang, Z., Tian, W., Lu, C., Liao, Z., Yuan, Z., Graph neural network-based surrogate modelling for real-time hydraulic prediction of urban drainage networks, \emph{Water Research} 263 (2024) 122142. doi:10.1016/j.watres.2024.122142.
+\bibitem{li2024} Li, M., Shi, X., Lu, Z., Kapelan, Z., Predicting the urban stormwater drainage system state using the Graph-WaveNet, \emph{Sustainable Cities and Society} 115 (2024) 105877. doi:10.1016/j.scs.2024.105877.
+\bibitem{he2025} He, L., Nan, J., Ye, X., Chen, L., Ji, S., Chen, Z., Xiao, Q., A graph neural network using physical attributes to improve system-wide nodal water-level prediction in sparsely monitored urban drainage systems, \emph{Journal of Hydrology} 663B (2025) 134306. doi:10.1016/j.jhydrol.2025.134306.
+\bibitem{qian2026} Qian, Y., Dong, X., HR-PIGNN: A high-resolution prediction method for urban drainage networks combining graph neural networks and discrete-form physics-informed neural networks, \emph{Innsbruck Open Proceedings} 1 (2025). doi:10.71573/4p6bcf78.
+\bibitem{yin2026} Yin, B., Li, R., Pan, B., Ni, G., Exploring a process-aware spatiotemporal graph-based surrogate for integrated urban drainage simulation, \emph{Journal of Hydrology} 672 (2026) 135350. doi:10.1016/j.jhydrol.2026.135350.
+\bibitem{gilmer2017} Gilmer, J., Schoenholz, S.S., Riley, P.F., Vinyals, O., Dahl, G.E., Neural message passing for quantum chemistry, \emph{Proceedings of ICML} 70 (2017) 1263--1272.
+\bibitem{cho2014} Cho, K., van Merri\"enboer, B., G\"ul\c{c}ehre, C., Bahdanau, D., Bougares, F., Schwenk, H., Bengio, Y., Learning phrase representations using RNN encoder--decoder for statistical machine translation, \emph{Proceedings of EMNLP} (2014) 1724--1734. doi:10.3115/v1/D14-1179.
+\bibitem{kipf2017} Kipf, T.N., Welling, M., Semi-supervised classification with graph convolutional networks, International Conference on Learning Representations, 2017.
+\bibitem{battaglia2018} Battaglia, P.W., Hamrick, J.B., Bapst, V., et al., Relational inductive biases, deep learning, and graph networks, arXiv:1806.01261, 2018.
+\bibitem{raissi2019} Raissi, M., Perdikaris, P., Karniadakis, G.E., Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations, \emph{Journal of Computational Physics} 378 (2019) 686--707. doi:10.1016/j.jcp.2018.10.045.
+\bibitem{amos2017} Amos, B., Kolter, J.Z., OptNet: Differentiable optimization as a layer in neural networks, \emph{Proceedings of ICML} 70 (2017) 136--145.
+\bibitem{vovk2005} Vovk, V., Gammerman, A., Shafer, G., \emph{Algorithmic Learning in a Random World}, Springer, 2005. doi:10.1007/b106715.
+\bibitem{lei2018} Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R.J., Wasserman, L., Distribution-free predictive inference for regression, \emph{Journal of the American Statistical Association} 113 (2018) 1094--1111. doi:10.1080/01621459.2017.1307116.
+\bibitem{angelopoulos2023} Angelopoulos, A.N., Bates, S., Conformal prediction: A gentle introduction, \emph{Foundations and Trends in Machine Learning} 16 (2023) 494--591. doi:10.1561/2200000101.
+\bibitem{karpatne2017} Karpatne, A., Atluri, G., Faghmous, J.H., et al., Theory-guided data science: A new paradigm for scientific discovery from data, \emph{IEEE Transactions on Knowledge and Data Engineering} 29 (2017) 2318--2331.
+\bibitem{willard2022} Willard, J., Jia, X., Xu, S., Steinbach, M., Kumar, V., Integrating physics-based modeling with machine learning: A survey, \emph{ACM Computing Surveys} 55 (2022) 1--34.
+\end{thebibliography}
+\end{document}

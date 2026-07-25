@@ -1,0 +1,48 @@
+version: 1.0.0
+
+paths:
+  base_config: configs/multihorizon_study.yaml
+  base_model_data: data/processed/astlingen/full/model_data/graph_model_data.npz
+  node_metadata: data/processed/astlingen/full/hydraulics/graph_nodes.csv
+  multihorizon_output: outputs/astlingen/multihorizon
+  conditional_conformal_output: outputs/astlingen/conditional_conformal
+  bound_preserving_output: outputs/astlingen/bound_preserving
+  output_dir: outputs/astlingen/publication_upgrade
+
+baseline_study:
+  horizon_minutes: 60
+  quick_seeds: [20260721]
+  full_seeds: [20260721, 20260722, 20260723, 20260724, 20260725]
+  temporal_gru:
+    hidden_dim: 96
+    dropout: 0.08
+  gcn_gru:
+    hidden_dim: 96
+    graph_layers: 3
+    dropout: 0.08
+  training:
+    epochs: 60
+    batch_size: 256
+    learning_rate: 0.0007
+    weight_decay: 0.00001
+    patience: 12
+    num_workers: 0
+    device: auto
+    cpu_threads: 4
+
+diagnostics:
+  primary_seed: 20260721
+  horizons_minutes: [15, 30, 60, 120]
+  nominal_coverage: 0.95
+  report_interval_minutes: 5
+  history_steps: 12
+  thinning_multipliers: [1, 2]
+  depth_volume_quantile_bins: 80
+
+verification:
+  required_baseline_models:
+    - temporal_gru
+    - temporal_gru_posthoc_exact_projection
+    - gcn_gru
+    - gcn_gru_posthoc_exact_projection
+  minimum_main_figures: 5

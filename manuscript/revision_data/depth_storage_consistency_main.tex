@@ -1,0 +1,12 @@
+\subsection{Depth--storage consistency audit}
+
+Depth and storage are predicted as separate outputs, so continuity and nonnegativity do not by themselves guarantee that both values lie on the same node-specific storage relation. We therefore estimated a robust piecewise-linear depth--storage curve for each node from training-only SWMM states using quantile-bin medians, enforced a nondecreasing curve, and compared each predicted storage value with the storage implied by its predicted depth. The same calculation on locked-test SWMM targets provides an empirical-curve approximation floor rather than a zero-error reference. Persistence is omitted from the figure because it repeats a previously observed depth--storage pair and was essentially indistinguishable from this floor; it is therefore not informative about learned geometric consistency.
+
+At 60 minutes, the SWMM-target floor was 0.127~m$^3$. Consistency RMSE was 5.023~m$^3$ for the unconstrained GNN, 5.932~m$^3$ for the trained affine-exact GNN, and 5.303~m$^3$ after its bound-preserving repair; the repair reduced consistency RMSE by 10.6\% relative to the affine forecast. For the post-hoc pathway, RMSE changed from 5.852 to 5.156~m$^3$ (11.9\% decrease). These results quantify residual geometric disagreement but do not impose a formal SWMM storage-curve constraint.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/Figure_11_depth_storage_consistency.png}
+\caption{Depth--storage consistency RMSE relative to robust empirical node-specific SWMM curves. The SWMM-target line is the approximation floor obtained by applying the training-derived empirical curves to locked-test simulator states. Persistence is omitted because it repeats an observed depth--storage pair and lies essentially on the same floor.}
+\label{fig:depth_storage_consistency}
+\end{figure}

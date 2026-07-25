@@ -1,17 +1,26 @@
 {
-  "status": "passed",
-  "release": "1.0.0",
-  "validation_date": "2026-07-22",
+  "status": "passed_with_external_data_stage_pending",
+  "package_release": "2.2.0",
+  "core_release": "1.0.0",
+  "validation_date": "2026-07-25",
   "checks": {
     "python_compileall": "passed",
     "unit_and_regression_tests": {
       "status": "passed",
-      "count": 25
+      "count": 31
     },
     "clean_layout_test": "passed",
-    "manuscript_figure_replay_against_verified_tables": "passed",
-    "integrated_manifest_replay_against_verified_stage_outputs": "passed",
-    "zip_integrity": "pending_packaging"
+    "synthetic_depth_storage_end_to_end": {
+      "status": "passed",
+      "rows": 28
+    },
+    "latex_compile_with_generated_diagnostic": {
+      "main": "passed",
+      "supplementary": "passed"
+    },
+    "rendered_layout_preflight": "passed",
+    "real_astlingen_depth_storage_stage": "requires_existing_user_outputs",
+    "zip_integrity": "passed"
   },
-  "important_note": "The packaging environment replayed tests, figure generation, and integrated verification against the previously verified Astlingen stage outputs. The user should execute RUN_ALL_REPRODUCTION.ps1 for a fresh Windows full-year SWMM and training reproduction."
+  "important_note": "The large processed graph dataset and saved prediction arrays are intentionally omitted. Run workflows/RUN_DEPTH_STORAGE_STRENGTHENING.ps1 against the existing Windows project to generate the real numerical diagnostic without SWMM rerun or model retraining."
 }

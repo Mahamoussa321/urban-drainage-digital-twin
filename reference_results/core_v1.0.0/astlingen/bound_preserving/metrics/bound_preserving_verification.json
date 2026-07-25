@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "n_model_runs": 16,
+  "horizons_minutes": [
+    15,
+    30,
+    60,
+    120
+  ],
+  "models": [
+    "exact_conservation_gnn",
+    "unconstrained_posthoc_exact_projection"
+  ],
+  "worst_repaired_mass_residual": 0.0003013610839843,
+  "minimum_repaired_depth": 0.0,
+  "minimum_repaired_volume": 0.0,
+  "negative_depth_count_after": 0,
+  "negative_volume_count_after": 0,
+  "five_seed_rows": 4,
+  "recommendation": "Use 'mass-conserving with nonnegative state predictions'. Do not claim complete hydraulic feasibility."
+}
